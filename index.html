@@ -388,6 +388,119 @@ const SOC_ICON = {
   fb: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14 8.5V6.8c0-.8.2-1.3 1.4-1.3H17V2.2C16.7 2.2 15.8 2 14.8 2 12.4 2 10.8 3.4 10.8 6v2.5H8.2V12h2.6v10H14V12h2.6l.4-3.5H14z"/></svg>',
   web: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>' };
 /* ===== Restaurant, café or bar: bento design (from cafes.html), filled with the form's fields, colour and template ===== */
+function languagePage(o) {
+  const {es,c,name,title,seo,live,src,wa,tel,mp,ig,fb,web,desc,addrRaw,svc,hrs,revs,photos} = o;
+  const T = (a,b) => es ? a : b;
+  const escHtml = s => esc(String(s ?? ""));
+  const waHref = wa ? `https://wa.me/${wa}` : "";
+  const phoneHref = tel ? `tel:${tel}` : "";
+  const mapHref = mp || (addrRaw ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addrRaw)}` : "");
+  const photo = i => photos && photos.length ? src(photos[i % photos.length], i) : "https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1200&q=85";
+  const services = (svc || []).filter(Boolean);
+  const serviceCards = (services.length ? services : (es ? ["Inglés para adultos","Clases para niños","Apoyo escolar","Preparación de exámenes"] : ["English for adults","Classes for children","School tutoring","Exam preparation"])).map((x,i)=>{
+    const m=x.match(/^(.+?)\s+[-–—]\s+([^-–—]*\d[^-–—]*)$/);
+    return `<article class="card"><div class="ph"><img src="${photo(i+1)}" loading="lazy" alt="${escHtml(x)}"></div><div><h3>${escHtml(m?m[1]:x)}</h3>${m?`<p class="price">${escHtml(m[2])}</p>`:`<p>${T("Consulta horarios y disponibilidad.","Ask about schedules and availability.")}</p>`}</div></article>`;
+  }).join("");
+  const hourRows = (hrs || []).length ? hrs.map(x=>`<li>${escHtml(x)}</li>`).join("") : `<li>${T("Lunes a viernes · Consulta horarios","Monday to Friday · Ask for current hours")}</li>`;
+  const reviewCards = (revs || []).length ? revs.map(x=>`<blockquote><p>${escHtml(x)}</p></blockquote>`).join("") : `<blockquote><p>${T("Un espacio cercano para aprender con confianza.","A welcoming place to learn with confidence.")}</p><cite>${T("Opinión de ejemplo","Sample review")}</cite></blockquote>`;
+  const cta = waHref ? `<a class="btn solid" href="${waHref}" target="_blank" rel="noopener">${T("Abrir WhatsApp","Open WhatsApp")}</a>` : (phoneHref ? `<a class="btn solid" href="${phoneHref}">${T("Llamar","Call")}</a>` : "");
+  const contact = [addrRaw ? `<p>${escHtml(addrRaw)}</p>` : "", (hrs||[]).length ? `<ul>${hourRows}</ul>` : "", tel ? `<p><a href="${phoneHref}">${escHtml(tel)}</a></p>` : "", waHref ? `<p><a href="${waHref}" target="_blank" rel="noopener">WhatsApp</a></p>` : "", ig ? `<p><a href="${escHtml(ig)}" target="_blank" rel="noopener">Instagram</a></p>` : "", fb ? `<p><a href="${escHtml(fb)}" target="_blank" rel="noopener">Facebook</a></p>` : "", web ? `<p><a href="${escHtml(web)}" target="_blank" rel="noopener">${T("Sitio web","Website")}</a></p>` : ""].filter(Boolean).join("");
+  return `<!doctype html><html lang="${es?"es":"en"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>${escHtml(title)}</title>${seo}<meta name="theme-color" content="#3B1D6E"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">${live?'<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">':""}<style>
+
+
+:root{--violet:#3B1D6E;--coral:#FF8A75;--turq:#7FD8D4;--pale:#F4F0FB;--gold:#C9A84C;--ink:#221440;--pad:clamp(18px,6vw,96px)}
+*{box-sizing:border-box;margin:0;padding:0;border-radius:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{font:400 17px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:#fff;padding-bottom:calc(66px + env(safe-area-inset-bottom));overflow-wrap:break-word}
+h1,h2,h3,.brand,.cond{font-family:"Barlow Condensed",sans-serif;font-weight:700;line-height:1.02}
+h1{font-size:clamp(60px,10vw,138px)}h2{font-size:clamp(40px,6vw,68px);margin-bottom:12px}h3{font-size:27px;margin-bottom:6px}
+h2::after{content:"";display:block;width:72px;height:5px;background:var(--gold);margin-top:10px}
+a{color:inherit}img{display:block;width:100%;height:100%;object-fit:cover}
+.wrap{padding-left:var(--pad);padding-right:var(--pad)}
+section{padding-top:clamp(56px,8vw,104px);padding-bottom:clamp(56px,8vw,104px)}
+.violet{background:var(--violet);color:#fff}.coral{background:var(--coral)}.turq{background:var(--turq)}.pale{background:var(--pale)}
+.lead{max-width:36em;margin-bottom:30px}
+.btn{display:inline-flex;align-items:center;justify-content:center;text-align:center;min-height:54px;padding:8px 20px;border:2px solid var(--ink);background:#fff;color:var(--ink);font:700 16px/1.25 system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.solid{background:var(--violet);border-color:var(--violet);color:#fff}.hot{background:var(--coral);border-color:var(--coral)}.cool{background:var(--turq);border-color:var(--turq)}
+.btn[aria-pressed=true]{background:var(--violet);border-color:var(--violet);color:#fff;box-shadow:inset 0 -5px var(--gold)}
+.btn:disabled{opacity:.35;cursor:default}
+.violet .btn[aria-pressed=true]{background:var(--coral);border-color:var(--coral);color:var(--ink)}
+@media(hover:hover){.btn:not(:disabled):hover{box-shadow:inset 0 -5px var(--gold)}}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+header{position:sticky;top:0;z-index:9;background:#fff;border-bottom:3px solid var(--gold);display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px clamp(16px,4vw,48px)}
+.brand{font-size:29px;text-decoration:none;color:var(--violet)}
+nav{display:none;gap:22px;font-weight:600;font-size:15px}nav a{text-decoration:none}
+.right{display:flex;gap:14px;align-items:center}
+.lang{display:flex}.lang a{display:grid;place-items:center;min-width:40px;min-height:44px;text-decoration:none;font-weight:700;font-size:14px}.lang a[aria-current]{background:var(--turq)}
+header .btn{display:none;min-height:44px}
+.hero{display:grid;gap:36px;align-items:center}.hero p{font-size:19px;max-width:28em;margin:18px 0 28px}
+.frame{border:3px solid var(--gold);position:relative}.hero .frame{aspect-ratio:4/3}
+.stripe{height:8px;background:var(--gold)}
+fieldset{border:0;margin-bottom:24px;min-width:0}legend{font-weight:700;margin-bottom:10px}
+.panel{background:#fff;color:var(--ink);padding:24px;border-top:5px solid var(--gold);max-width:760px}.panel p{margin-bottom:14px}.panel p:last-child{margin:0}
+.tabs{display:flex;flex-wrap:wrap;gap:4px}.tabs button{border:0;background:#ffffff80;color:var(--ink);font:700 15px system-ui,sans-serif;min-height:48px;padding:6px 16px;cursor:pointer}.tabs button[aria-selected=true]{background:#fff;box-shadow:inset 0 5px var(--gold)}
+#camp{max-width:760px}
+label.t{display:grid;gap:6px;font-weight:700;margin-bottom:22px;max-width:420px}input[type=text]{width:100%;min-height:52px;border:2px solid var(--ink);padding:8px 12px;font:16px system-ui,sans-serif}
+.opts{display:grid;gap:8px;margin:14px 0}.opts .btn{justify-content:flex-start;text-align:left}
+.meter{height:8px;background:var(--pale);margin-bottom:16px}.meter i{display:block;height:100%;background:var(--violet)}
+.tt{width:100%;max-width:760px;border-collapse:collapse;table-layout:fixed;background:#fff;color:var(--ink);margin:6px 0 22px}.tt th,.tt td{border:2px solid var(--violet);padding:0;text-align:center;font-size:13px}.tt th{padding:8px 2px}.tt th:first-child{width:62px}
+.tt button{display:block;width:100%;height:54px;border:0;background:#fff;font:700 20px system-ui,sans-serif;color:var(--ink);cursor:pointer}.tt button[aria-pressed=true]{background:var(--turq)}.tt button.hit{background:var(--coral)}
+.groups{list-style:none;display:grid;gap:10px;margin-bottom:16px}.groups li{border-left:8px solid var(--coral);background:var(--pale);padding:10px 14px}
+.grid{display:grid;gap:18px;margin-top:28px}
+.card{display:flex;flex-direction:column;border:2px solid var(--violet);background:#fff;min-width:0}.card .ph{aspect-ratio:4/3}.card>div:last-child{padding:20px;border-top:5px solid var(--gold);flex:1}
+.card.plain{justify-content:center;background:var(--turq)}.card.plain:nth-of-type(even){background:var(--coral)}.card.plain>div{flex:0;border:0}
+.calc{display:grid;gap:12px}.total{align-self:start}.total strong{display:block;font-size:68px;line-height:1}
+.steps{display:grid;gap:4px;margin-top:26px;counter-reset:s}.steps div{padding:24px;background:var(--pale)}.steps div:nth-child(2){background:var(--turq)}.steps div:nth-child(3){background:var(--coral)}.steps div::before{counter-increment:s;content:counter(s);font:700 54px/1 "Barlow Condensed",sans-serif;display:block}
+.reviews{display:grid;gap:16px;margin-top:24px}.reviews blockquote{background:#fff;color:var(--ink);padding:24px;border-top:5px solid var(--gold)}cite{display:block;font-style:normal;font-size:14px;margin-top:10px}
+details{border-bottom:2px solid var(--violet);max-width:780px}summary{cursor:pointer;padding:18px 0;font-weight:700}details p{padding-bottom:18px}
+.note{font-size:14px;margin-top:16px}
+footer{background:var(--ink);color:#fff;padding-top:48px;padding-bottom:48px;display:grid;gap:8px;font-size:15px;border-top:5px solid var(--gold)}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:10;display:grid;grid-template-columns:repeat(3,1fr);border-top:3px solid var(--gold);background:#fff;padding-bottom:env(safe-area-inset-bottom)}
+.bar a{display:grid;place-items:center;text-align:center;min-height:63px;padding:4px;font-weight:800;text-decoration:none;font-size:14px;line-height:1.2}.bar a:nth-child(1){background:var(--coral)}.bar a:nth-child(2){background:var(--turq)}.bar a:nth-child(3){background:var(--violet);color:#fff}
+@media(max-width:359px){.brand{font-size:23px}}
+@media(min-width:640px){.grid{grid-template-columns:repeat(2,1fr)}.steps,.reviews{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:900px){body{padding-bottom:0}.bar{display:none}header .btn{display:inline-flex}.hero{grid-template-columns:1fr 1.15fr}.grid{grid-template-columns:repeat(3,1fr)}.calc{grid-template-columns:1.4fr 1fr;gap:48px}.total{position:sticky;top:96px}.camp{display:grid;grid-template-columns:1.4fr 1fr;gap:48px;align-items:center}}
+.camp .frame{aspect-ratio:1;max-width:460px;margin-top:32px}
+@media(min-width:900px){.camp .frame{margin:0}}
+@media(min-width:1180px){nav{display:flex}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+</style></head><body>
+<header><a class="brand" href="#inicio">${escHtml(name)}</a><nav><a href="#oferta">${T("Novedades","Offers")}</a><a href="#prueba">${T("Mini test","Mini test")}</a><a href="#cursos">${T("Cursos","Courses")}</a><a href="#cuota">${T("Precios","Fees")}</a><a href="#contacto">${T("Contacto","Contact")}</a></nav><div class="right"><a class="btn solid" href="#reservar">${T("Pedir información","Enquire")}</a></div></header>
+<main>
+<section class="violet wrap hero" id="inicio"><div><h1>${T("Aprende con rumbo.","Learn with direction.")}</h1><p>${escHtml(desc || T("Idiomas y apoyo escolar cerca de ti. Aprende a tu ritmo, con acompañamiento y objetivos claros.","Languages and tutoring near you. Learn at your pace, with guidance and clear goals."))}</p><div class="row"><a class="btn hot" href="#reservar">${T("Solicitar prueba de nivel","Book a level test")}</a>${cta}</div></div><div class="frame"><img src="${photo(0)}" alt="${T("Profesor y alumnos en un aula","Teacher and students in a classroom")}"></div></section>
+<div class="stripe" aria-hidden="true"></div>
+<section class="coral wrap camp" id="oferta"><div><h2>${T("Empieza este curso","Start learning")}</h2><p class="lead">${T("Cuéntanos qué quieres aprender y te ayudamos a encontrar el curso, el nivel y el horario adecuados.","Tell us what you want to learn and we will help you find the right course, level and schedule.")}</p><div class="panel"><h3>${T("Primera orientación","First guidance")}</h3><p>${T("Una conversación inicial para conocer tus objetivos y recomendarte el siguiente paso.","A first conversation to understand your goals and recommend the next step.")}</p>${cta}</div></div><div class="frame"><img src="${photo(1)}" loading="lazy" alt="${T("Material de estudio y aprendizaje","Study and learning materials")}"></div></section>
+<section class="wrap pale" id="prueba"><h2>${T("Mini test de inglés","English mini test")}</h2><p class="lead">${T("Ocho preguntas para obtener una orientación inicial. No sustituye una prueba completa.","Eight questions for a rough indication. It does not replace a full assessment.")}</p><div class="panel" id="learnQuiz" aria-live="polite"></div></section>
+<section class="wrap" id="cursos"><h2>${T("Cursos y clases","Courses and classes")}</h2><p class="lead">${T("Programas adaptados a distintas edades, niveles y objetivos.","Programs for different ages, levels and goals.")}</p><div class="grid">${serviceCards}</div></section>
+<section class="turq wrap" id="cuota"><h2>${T("Calcula una cuota orientativa","Estimate your course fee")}</h2><p class="lead">${T("Elige el tipo de curso y las horas semanales. El centro confirmará el precio final.","Choose a course type and weekly hours. The academy will confirm the final price.")}</p><div class="calc"><div id="learnCalc"></div><div class="panel total"><span>${T("Cuota mensual estimada","Estimated monthly fee")}</span><strong class="cond" id="learnTotal" aria-live="polite">€</strong><p id="learnDetail"></p><p>${T("Importes de ejemplo, no una oferta vinculante.","Illustrative prices, not a binding offer.")}</p>${cta}</div></div></section>
+<section class="wrap"><h2>${T("Cómo trabajamos","How we work")}</h2><div class="steps"><div><h3>${T("Conocemos tu nivel","We check your level")}</h3><p>${T("Hablamos de tus conocimientos y objetivos.","We discuss your current level and goals.")}</p></div><div><h3>${T("Diseñamos tu ruta","We plan your path")}</h3><p>${T("Te proponemos un grupo, profesor y horario.","We suggest a group, teacher and schedule.")}</p></div><div><h3>${T("Seguimos tu progreso","We track progress")}</h3><p>${T("Revisamos avances y ajustamos el aprendizaje.","We review progress and adapt the learning plan.")}</p></div></div></section>
+<section class="violet wrap" id="reservar"><h2>${T("Solicita información","Request information")}</h2><p class="lead">${T("Cuéntanos qué necesitas y contacta directamente con el centro.","Tell us what you need and contact the academy directly.")}</p><div class="panel"><label class="t">${T("Nombre del estudiante (opcional)","Student name (optional)")}<input type="text" id="learnName" autocomplete="name"></label><div id="learnBook"></div><p id="learnSummary" aria-live="polite">${T("Selecciona una opción para ver tu solicitud.","Choose an option to review your enquiry.")}</p>${cta}</div></section>
+<section class="wrap pale"><h2>${T("Opiniones","Reviews")}</h2><div class="reviews">${reviewCards}</div></section>
+<section class="wrap"><h2>${T("Preguntas frecuentes","Frequently asked questions")}</h2><details><summary>${T("¿Puedo hacer una prueba de nivel?","Can I take a level test?")}</summary><p>${T("Sí. Contacta con el centro para conocer la disponibilidad.","Yes. Contact the academy to check availability.")}</p></details><details><summary>${T("¿Hay clases para niños y adultos?","Are there classes for children and adults?")}</summary><p>${T("Consulta los cursos disponibles y los grupos por edad y nivel.","Ask about available courses and groups by age and level.")}</p></details><details><summary>${T("¿Preparáis exámenes oficiales?","Do you prepare students for official exams?")}</summary><p>${T("Pregunta por la preparación específica para el examen que necesitas.","Ask about preparation for the exam you need.")}</p></details></section>
+<section class="turq wrap" id="contacto"><h2>${T("Encuéntranos","Find us")}</h2><div class="lead">${contact || T("Contacta para conocer cursos, horarios y disponibilidad.","Get in touch to ask about courses, schedules and availability.")}</div><div class="row">${mapHref?`<a class="btn solid" href="${escHtml(mapHref)}" target="_blank" rel="noopener">${T("Cómo llegar","Get directions")}</a>`:""}${phoneHref?`<a class="btn" href="${phoneHref}">${T("Llamar","Call")}</a>`:""}${cta}</div></section>
+</main><footer class="wrap"><h3>${escHtml(name)}</h3>${contact}<p><a href="https://easylandx.github.io" target="_blank" rel="noopener">Designed by EasyLandX</a></p></footer><div class="bar"><a href="#prueba">${T("Mini test","Mini test")}</a><a href="#reservar">${T("Solicitar info","Enquire")}</a>${waHref?`<a href="${waHref}" target="_blank" rel="noopener">WhatsApp</a>`:`<a href="${phoneHref||'#contacto'}">${T("Contacto","Contact")}</a>`}</div>
+<script>
+(()=>{
+const WA=${JSON.stringify(wa||"")},ES=${es?"true":"false"},T=(a,b)=>ES?a:b;
+const Q=[["She ___ from Spain.",["is","are","am"],0],["I ___ coffee every morning.",["drinks","drink","drinking"],1],["We ___ to the beach yesterday.",["go","gone","went"],2],["I have lived here ___ 2 years.",["since","for","during"],1],["If it rains, we ___ at home.",["will stay","would stay","stayed"],0],["The report ___ by Friday.",["must finish","must be finished","must finishing"],1],["If I had known, I ___ you.",["would call","will have called","would have called"],2],["Hardly ___ arrived when the phone rang.",["had I","I had","I have"],0]];
+let qi=0,score=0;const quiz=document.getElementById('learnQuiz');
+function showQuiz(){if(qi<Q.length){const q=Q[qi];quiz.innerHTML='<div class="meter"><i style="width:'+(qi/Q.length*100)+'%"></i></div><p>'+T('Pregunta ','Question ')+(qi+1)+'/8</p><h3>'+q[0]+'</h3><div class="opts">'+q[1].map((x,i)=>'<button type="button" class="btn" data-answer="'+i+'">'+x+'</button>').join('')+'</div>';return}const level=score<2?'A1':score<4?'A2':score<6?'B1':score<8?'B2':'C1';quiz.innerHTML='<h3>'+T('Nivel orientativo: ','Rough level: ')+level+'</h3><p>'+T('Respuestas correctas: ','Correct answers: ')+score+'/8. '+T('Es solo una estimación gramatical.','This is only a grammar estimate.')+'</p><button class="btn solid" type="button" id="learnAgain">'+T('Repetir test','Try again')+'</button>'}
+quiz.addEventListener('click',e=>{const b=e.target.closest('[data-answer],#learnAgain');if(!b)return;if(b.id==='learnAgain'){qi=score=0;showQuiz();return}if(+b.dataset.answer===Q[qi][2])score++;qi++;showQuiz()});showQuiz();
+const opts=[T('Idiomas para adultos','Languages for adults'),T('Idiomas para niños','Languages for children'),T('Apoyo escolar','School support'),T('Preparación de exámenes','Exam preparation')],prices=[28,24,22,32],hours=[1,2,3,4],fee={course:0,hours:1};
+const calc=document.getElementById('learnCalc'),total=document.getElementById('learnTotal'),detail=document.getElementById('learnDetail');
+function drawCalc(){calc.innerHTML='<fieldset><legend>'+T('Tipo de curso','Course type')+'</legend><div class="row">'+opts.map((x,i)=>'<button type="button" class="btn" data-fee="course" data-v="'+i+'" aria-pressed="'+(fee.course===i)+'">'+x+'</button>').join('')+'</div></fieldset><fieldset><legend>'+T('Horas por semana','Hours per week')+'</legend><div class="row">'+hours.map((x,i)=>'<button type="button" class="btn" data-fee="hours" data-v="'+i+'" aria-pressed="'+(fee.hours===i)+'">'+x+' h</button>').join('')+'</div></fieldset>';const n=prices[fee.course]*hours[fee.hours];total.textContent=new Intl.NumberFormat(ES?'es-ES':'en-GB',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(n);detail.textContent=hours[fee.hours]+' '+T('horas semanales','hours per week')+' · '+opts[fee.course]}
+calc.addEventListener('click',e=>{const b=e.target.closest('[data-fee]');if(!b)return;fee[b.dataset.fee]=+b.dataset.v;drawCalc()});drawCalc();
+const picks={course:0,request:0,day:0};const courses=opts,requests=[T('Prueba de nivel','Level test'),T('Clase de prueba','Trial class'),T('Información general','General information')],days=[T('Cualquier día','Any day'),T('Lunes a miércoles','Monday to Wednesday'),T('Jueves o viernes','Thursday or Friday')];
+const book=document.getElementById('learnBook'),summary=document.getElementById('learnSummary');
+function drawBook(){const sets=[['course',T('Curso de interés','Course of interest'),courses],['request',T('Qué necesitas','What do you need'),requests],['day',T('Preferencia de día','Preferred day'),days]];book.innerHTML=sets.map(([k,label,items])=>'<fieldset><legend>'+label+'</legend><div class="row">'+items.map((v,i)=>'<button type="button" class="btn" data-pick="'+k+'" data-v="'+i+'" aria-pressed="'+(picks[k]===i)+'">'+v+'</button>').join('')+'</div></fieldset>').join('');summary.textContent=T('Solicitud: ','Enquiry: ')+courses[picks.course]+' · '+requests[picks.request]+' · '+days[picks.day]}
+book.addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(!b)return;picks[b.dataset.pick]=+b.dataset.v;drawBook()});drawBook();
+const n=document.getElementById('learnName');if(n)n.addEventListener('input',()=>{summary.textContent=T('Solicitud: ','Enquiry: ')+courses[picks.course]+' · '+requests[picks.request]+' · '+days[picks.day]+(n.value.trim()?' · '+n.value.trim():'')});
+})();
+<\/script></body></html>`;
+}
+
 function cafePage(o) {
   const {es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp, ig, fb, web} = o;
   const T = (a, b) => es ? a : b, P = TPLS[tpl];
@@ -1478,6 +1591,7 @@ function pageRaw(live) {
   if (bt && bt.base === "fitness") return fitnessPage({es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp: isUrl(mp) ? mp : "", ig, fb, web});
   if (bt && bt.k === "florist") return floristPage({es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp: isUrl(mp) ? mp : "", ig, fb, web});
   if (bt && bt.base === "shop") return shopPage({es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp: isUrl(mp) ? mp : "", ig, fb, web});
+  if (bt && bt.k === "lang") return languagePage({es,c,name,title,seo,live,src,wa,tel,mp:isUrl(mp)?mp:"",ig,fb,web,desc,addrRaw,svc,hrs:$ ("hours").value.split("\n").filter(x=>x.trim()),revs:$ ("reviews").value.split("\n").filter(x=>x.trim()),photos});
   if (bt && bt.base === "pro") return proPage({es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp: isUrl(mp) ? mp : "", ig, fb, web});
   if (bt && bt.base === "stay") return stayPage({es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp: isUrl(mp) ? mp : "", ig, fb, web});
   if (bt && bt.k === "catering") return cateringPage({es,c,fg,name,title,seo,live,src,wa,tel,mp:isUrl(mp)?mp:"",ig,fb,web,desc,addrRaw,svc,hrs,revs,photos});
