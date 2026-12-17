@@ -1520,6 +1520,7 @@ const installBar = (es, a, fg) => `<style>#install[hidden],#install [hidden]{dis
 <span id="installIos" hidden>📲 ${es ? "Instálala: toca Compartir y «Añadir a pantalla de inicio»." : "Install it: tap Share, then Add to Home Screen."}</span>
 <button type="button" id="installX" aria-label="${es ? "Cerrar" : "Close"}" style="font:inherit;border:0;background:none;color:inherit;cursor:pointer;padding:6px 10px">✕</button></div>
 <script>
+if ("serviceWorker" in navigator) addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
 (function () {
   var box = document.getElementById("install"), go = document.getElementById("installGo"), ask = null;
   var app = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
@@ -1539,6 +1540,8 @@ function page(live) {
   if (h >= 0) html = html.slice(0, h) + NOCROP + html.slice(h);
   if (!live) return html;
   if (!$("pwa").checked) return html.replace(/<link rel="manifest"[^>]*>/g, "").replace(/if\("serviceWorker" in navigator\)navigator\.serviceWorker\.register\("sw\.js"\);?/g, "");
+  /* some designs have no manifest link of their own: without it the browser never offers the install */
+  if (!/rel="manifest"/.test(html)) { const hd = html.indexOf("</head>"); if (hd >= 0) html = html.slice(0, hd) + '<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">' + html.slice(hd); }
   const c = $("color").value, fg = lum(c) > .45 ? "#111" : "#fff", i = html.lastIndexOf("</body>");
   const bar = installBar($("lang").value === "es", c, fg);
   return i < 0 ? html + bar : html.slice(0, i) + bar + "\n" + html.slice(i);
