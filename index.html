@@ -2254,7 +2254,7 @@ async function publishVercel(canSignIn) {
     const biz = bizName(), wanted = repoSlug($("address").value);
     const name = wanted || (saved && saved.biz === biz ? saved.name : slug());
     let exists = true;
-    try { await vcApi("/v9/projects/" + name); } catch (e) { if (e.status !== 404) throw e; exists = false; }
+    try { await vcApi("/v9/projects/" + name); } catch (e) { if (e.status !== 404 && e.status !== 403) throw e; exists = false; } /* 403 = this token cannot read projects (limited integration permissions); the deployment below creates or updates the project anyway */
     /* never overwrite an unrelated project without asking */
     if (exists && !(saved && saved.name === name && saved.biz === biz) && !confirm(tr("replaceV", name))) return sayBoth("");
     SITE_URL = "https://" + (exists ? await vercelHost(name) : name + ".vercel.app");
@@ -2266,7 +2266,7 @@ async function publishVercel(canSignIn) {
     sayBoth(`${esc(tr("live"))} ${pubLink(url, url)}<br>${pubLink("https://vercel.com/dashboard", tr("vmanage"))}`, true);
   } catch (e) {
     console.error(e);
-    if (e.status === 401) { store("sessionStorage", GU.vToken, null); if (canSignIn) return authorizeVercel(); }
+    if (e.status === 401 || e.status === 403) { store("sessionStorage", GU.vToken, null); store("sessionStorage", GU.vTeam, null); if (canSignIn) return authorizeVercel(); } /* expired token or one tied to another Vercel scope: sign in again */
     sayBoth(e.status === 409 ? tr("takenH") : tr("perr") + (e.detail ? " (" + e.detail + ")" : ""));
   } finally { setPubBusy(false); }
 }
