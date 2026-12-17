@@ -278,6 +278,129 @@ const SOC_ICON = {
   ig: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/></svg>',
   fb: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14 8.5V6.8c0-.8.2-1.3 1.4-1.3H17V2.2C16.7 2.2 15.8 2 14.8 2 12.4 2 10.8 3.4 10.8 6v2.5H8.2V12h2.6v10H14V12h2.6l.4-3.5H14z"/></svg>',
   web: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>' };
+/* ===== Restaurant, café or bar: bento design (from cafes.html), filled with the form's fields, colour and template ===== */
+function cafePage(o) {
+  const {es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp, ig, fb, web} = o;
+  const T = (a, b) => es ? a : b, P = TPLS[tpl];
+  const lines = id => $(id).value.split("\n").map(x => x.trim()).filter(Boolean);
+  const svc = lines("services").map(x => { const m = x.match(/^(.+?)\s+[-–—]\s+([^-–—]*\d[^-–—]*)$/); return m ? [m[1], m[2]] : [x, ""]; });
+  const hrs = lines("hours"), revs = lines("reviews"), addr = $("addr").value.trim(), bio = $("bio").value.trim(), rate = $("rating").value.trim();
+  const ext = (h, t, cls = "") => `<a${cls ? ` class="${cls}"` : ""} href="${esc(h)}" target="_blank" rel="noopener">${esc(t)}</a>`;
+  const waUrl = m => "https://wa.me/" + wa + "?text=" + encodeURIComponent(m);
+  const rows = order => svc.map(([n, p]) => `<div class="row${order ? "" : " two"}"><b class="nm">${esc(n)}</b><b>${esc(p)}</b>${order ? `<div class="qt" data-n="${esc(n)}" data-p="${esc(p)}"><button type="button" data-d="-1" aria-label="−">−</button><b>0</b><button type="button" data-d="1" aria-label="+">+</button></div>` : ""}</div>`).join("");
+  const extras = photos.slice(1).map((p, i) => src(p, i + 1));
+  const rm = rate.match(/^\s*(\d(?:[.,]\d)?)\s*(?:[·|\-–]\s*(.+))?$/);
+  const B = [
+    {k:"book", t:T("Reservar mesa","Book a table"), ok:!!(wa || tel), cls:"red", need:T("WhatsApp o teléfono","WhatsApp or phone"),
+      body: wa ? `<form id="bk"><label>${T("Nombre","Name")}<input name="n" required></label><label>${T("Personas","Guests")}<input name="g" type="number" min="1" value="2" required></label><label>${T("Día","Date")}<input name="d" type="date" required></label><label>${T("Hora","Time")}<input name="h" type="time" required></label><button class="go">${T("Reservar por WhatsApp","Book on WhatsApp")}</button></form>${tel ? `<p><a href="tel:${tel}">${T("O llámanos","Or call us")}: ${esc($("tel").value)}</a></p>` : ""}`
+        : `<p>${T("Llámanos y te guardamos mesa.","Call us and we'll save you a table.")}</p><a class="go" href="tel:${tel}">${esc($("tel").value)}</a>`},
+    {k:"rate", t:T("Valoración","Rating"), ok:!!rate, cls:"ink", static:true, need:T("la valoración","your rating"),
+      face: rm ? `<div><div class="num">★ ${esc(rm[1])}</div>${rm[2] ? `<span class="n">${esc(rm[2])}${/^[\d.,\s]+$/.test(rm[2]) ? T(" reseñas"," reviews") : ""}</span>` : ""}</div>` : `<div class="num sm">★ ${esc(rate)}</div>`},
+    {k:"menu", t:T("La carta","The menu"), ok:!!svc.length, photo:1, need:T("la carta en Servicios","your menu under Services"), body: rows(false)},
+    {k:"order", t:T("Haz tu pedido","Order"), ok:!!(wa && svc.length), photo:4, need:T("WhatsApp y la carta","WhatsApp and your menu"),
+      body: rows(true) + `<p class="tot" id="tot"></p><a class="go" id="og" aria-disabled="true" target="_blank" rel="noopener">${T("Pedir por WhatsApp","Order on WhatsApp")}</a>`},
+    {k:"pics", t:T("Fotos","Photos"), ok:!!extras.length, photo:3, need:T("más fotos","more photos"),
+      body: `<div class="pics">${extras.map(u => `<img src="${u}" alt="${esc(name)}">`).join("")}</div>`},
+    {k:"revs", t:T("Opiniones","Reviews"), ok:!!revs.length, cls:"sage", need:T("opiniones","reviews"),
+      body: revs.map(x => `<blockquote>${esc(x)}</blockquote>`).join("")},
+    {k:"hours", t:T("Horario","Opening hours"), ok:!!hrs.length, cls:"ink", need:T("el horario","your opening hours"),
+      body: hrs.map(x => `<div class="row one">${esc(x)}</div>`).join("")},
+    {k:"visit", t:T("Visítanos","Visit us"), ok:!!(addr || mp || tel || ig || fb || web), photo:2, need:T("la dirección","your address"),
+      body: `${addr ? `<h3>${T("Dirección","Address")}</h3><p>${esc(addr)}</p>` : ""}${hrs.length ? `<h3>${T("Horario","Opening hours")}</h3>${hrs.map(x => `<p>${esc(x)}</p>`).join("")}` : ""}${tel ? `<h3>${T("Teléfono","Phone")}</h3><p><a href="tel:${tel}">${esc($("tel").value)}</a></p>` : ""}<div class="acts">${mp ? ext(mp, T("Cómo llegar","Get directions"), "go") : ""}${wa ? ext("https://wa.me/" + wa, "WhatsApp", "go") : ""}${ig ? ext(ig, "Instagram", "go") : ""}${fb ? ext(fb, "Facebook", "go") : ""}${web ? ext(web, T("Web","Website"), "go") : ""}</div>`}
+  ];
+  /* published page: only blocks with content. Preview: empty ones show which field to fill in */
+  const show = B.filter(b => b.ok || !live), k = show.length, top = Math.min(3, k), m = k - top;
+  const at = (col, row, w, h) => `--c:${col}/span ${w};--w:${row}/span ${h}`;
+  const pos = [
+    ...[[], [at(3,1,2,2)], [at(3,1,1,2), at(4,1,1,2)], [at(3,1,1,1), at(3,2,1,1), at(4,1,1,2)]][top],
+    ...[[], [at(1,3,4,1)], [at(1,3,2,2), at(3,3,2,2)], [at(1,3,1,2), at(2,3,1,2), at(3,3,2,2)], [1,2,3,4].map(x => at(x,3,1,2)),
+      [at(1,3,1,2), at(2,3,1,2), at(3,3,1,1), at(3,4,1,1), at(4,3,1,2)]][m]
+  ];
+  const pic = b => b.photo && photos.length > 1 ? extras[(b.photo - 1) % extras.length] : "";
+  const tiles = show.map((b, i) => {
+    const num = String(i + 1).padStart(2, "0"), im = b.ok ? pic(b) : "";
+    if (!b.ok) return `<div class="bl empty" style="${pos[i]}"><span class="n">${num}</span><div><h2>${b.t}</h2><p>${T("Añade ","Add ")}${b.need}</p></div></div>`;
+    if (b.static) return `<div class="bl ${b.cls}" style="${pos[i]}"><span class="n">${num} · ${b.t}</span>${b.face}</div>`;
+    return `<button type="button" class="bl ${b.cls || ""}" style="${pos[i]}" data-o="p-${b.k}">${im ? `<img src="${im}" alt="">` : ""}<span class="n${im ? " chip" : ""}">${num}</span><h2${im ? ' class="chip"' : ""}>${b.t}</h2><span class="ar${im ? " chip" : ""}">↗</span></button>`;
+  }).join("\n");
+  const panels = show.filter(b => b.ok && !b.static).map(b => `<dialog id="p-${b.k}" aria-label="${b.t}"><div class="pin"><button type="button" class="cls" data-x>${T("Cerrar","Close")}</button><h2>${b.t}</h2>${b.body}</div></dialog>`).join("\n");
+  const words = name.split(/\s+/), last = words.length > 1 ? words.pop() : "", longest = Math.max(...name.split(/\s+/).map(w => w.length));
+  const tag = bio.length > 180 ? bio.slice(0, 179).replace(/\s+\S*$/, "") + "…" : bio;
+  return `<!doctype html><html lang="${es ? "es" : "en"}"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>${esc(title)}</title>${seo}<meta name="theme-color" content="${c}">
+${live ? '<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">' : ""}
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--k:${P.ink};--h:${P.bg};--r:${c};--rf:${fg};--s:color-mix(in srgb,${c} 28%,${P.bg});--d:'Anton','Impact','Arial Narrow',sans-serif;--b:'Space Grotesk','Helvetica Neue',Arial,sans-serif}
+*{box-sizing:border-box;margin:0}
+body{background:var(--h);color:var(--k);font:16px/1.45 var(--b);padding:calc(28px + env(safe-area-inset-top)) clamp(18px,3.5vw,44px) calc(36px + env(safe-area-inset-bottom))}
+.wrap{max-width:1280px;margin:0 auto}img{display:block}button,select,input{font:inherit;color:inherit}
+.bento{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(190px,auto);gap:12px}
+.bl{grid-column:var(--c);grid-row:var(--w);position:relative;min-width:0;border:2px solid var(--k);background:var(--h);padding:14px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:10px;text-align:left;overflow:hidden;transition:transform .15s,box-shadow .15s}
+button.bl{cursor:pointer}button.bl:hover{transform:translate(-3px,-3px);box-shadow:5px 5px 0 var(--k)}
+.bl>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.n{position:relative;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.bl h2{position:relative;font:400 clamp(24px,2.6vw,38px)/.95 var(--d);text-transform:uppercase;max-width:100%;overflow-wrap:anywhere}
+.chip{background:var(--k);color:var(--h);padding:6px 10px}
+.ar{position:absolute;right:12px;top:8px;font-size:24px;font-weight:700}.ar.chip{top:12px;padding:0 8px}
+.num{font:400 clamp(44px,5vw,68px)/1 var(--d)}.num.sm{font-size:28px;overflow-wrap:anywhere}
+.red{background:var(--r);color:var(--rf)}.sage{background:var(--s)}.ink{background:var(--k);color:var(--h)}
+.empty{border-style:dashed;opacity:.55}.empty p{font-size:13px;margin-top:6px}
+.hero{grid-column:1/3;grid-row:1/3;justify-content:space-between;background:var(--r);min-height:360px}
+.hero.solo{grid-column:1/-1}
+.hero .big{position:relative;background:var(--k);color:var(--h);padding:10px 16px 14px;width:100%}
+.hero h1{font:400 clamp(30px,${longest > 11 ? 4.6 : longest > 7 ? 6 : 8}vw,${longest > 11 ? 58 : longest > 7 ? 80 : 112}px)/.92 var(--d);text-transform:uppercase;overflow-wrap:anywhere}
+.hero h1 span{color:var(--r)}
+.hero p{font-size:13px;letter-spacing:.06em;text-transform:uppercase;margin-top:8px}
+.st{position:relative;background:var(--h);border:2px solid var(--k);padding:4px 10px;font-weight:700;font-size:13px;text-transform:uppercase}
+footer{margin-top:28px;padding-top:16px;border-top:2px solid var(--k);display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-between;font-size:14px}
+a{color:inherit;font-weight:700}
+:focus-visible{outline:3px solid var(--r);outline-offset:2px}
+dialog{width:100%;height:100%;max-width:none;max-height:none;border:0;background:var(--h);color:var(--k);overflow:auto;padding:calc(24px + env(safe-area-inset-top)) clamp(18px,5vw,72px) calc(48px + env(safe-area-inset-bottom))}
+.pin{max-width:960px;margin:0 auto}
+.cls{position:sticky;top:0;float:right;background:var(--k);color:var(--h);border:0;padding:10px 16px;font-weight:700;text-transform:uppercase;cursor:pointer;z-index:2}
+.pin h2{font:400 clamp(36px,6vw,76px)/.92 var(--d);text-transform:uppercase;margin:6px 0 20px;clear:both}
+.pin h3{font:700 12px var(--b);letter-spacing:.14em;text-transform:uppercase;margin:22px 0 8px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 14px;align-items:center;padding:12px 0;border-bottom:2px solid var(--k)}
+.row.two{grid-template-columns:minmax(0,1fr) auto}.row.one{display:block;font-weight:500}
+.row b.nm{font:400 22px var(--d);text-transform:uppercase;overflow-wrap:anywhere}
+.qt{display:flex;align-items:center;gap:8px}.qt button{width:34px;height:34px;border:2px solid var(--k);background:var(--h);font-weight:700;cursor:pointer}.qt b{min-width:24px;text-align:center}
+.tot{font:400 32px var(--d);margin-top:18px}
+.go{display:inline-block;margin-top:18px;background:var(--r);color:var(--rf);border:0;padding:13px 22px;text-decoration:none;text-transform:uppercase;font-weight:700;cursor:pointer}
+.go[aria-disabled=true]{opacity:.4;pointer-events:none}
+.acts{display:flex;flex-wrap:wrap;gap:0 10px}
+form{display:grid;gap:14px;max-width:460px}form .go{margin-top:4px}
+label{display:grid;gap:6px;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+input{border:2px solid var(--k);background:var(--h);padding:12px;font-size:16px;letter-spacing:0;min-width:0;color-scheme:${lum(P.bg) < .2 ? "dark" : "light"}}
+form+p{margin-top:18px}
+blockquote{border:2px solid var(--k);border-left-width:8px;padding:16px;margin-bottom:12px;background:var(--s)}
+.pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:12px}
+.pics img{width:100%;aspect-ratio:1;object-fit:cover;border:2px solid var(--k)}
+@media(max-width:900px){.bento{grid-template-columns:repeat(2,minmax(0,1fr))}.bl{grid-column:auto;grid-row:auto}.hero{grid-column:1/-1}.bl:last-child:nth-child(even){grid-column:1/-1}.hero h1{font-size:clamp(30px,${longest > 11 ? 8 : longest > 7 ? 11 : 15}vw,96px)}}
+@media(max-width:560px){.bento{grid-template-columns:minmax(0,1fr)}.bl{min-height:170px}}
+</style></head><body><div class="wrap">
+<div class="bento"><header class="bl hero${k ? "" : " solo"}">${photos[0] ? `<img src="${src(photos[0], 0)}" alt="${esc(name)}">` : ""}${hrs.length ? `<span class="st">${esc(hrs[0])}</span>` : "<span></span>"}<div class="big"><h1>${esc(words.join(" "))}${last ? ` <span>${esc(last)}</span>` : ""}</h1>${tag ? `<p>${esc(tag)}</p>` : ""}</div></header>
+${tiles}</div>
+<footer><a href="https://easylandx.github.io/git/?utm_source=madewith&amp;utm_medium=footer&amp;utm_content=${slug()}" target="_blank" rel="noopener">Made with Gitup</a>${addr ? `<span>${esc(addr)}</span>` : ""}</footer>
+</div>
+${panels}
+<script>
+const WA=${JSON.stringify(wa)},NM=${JSON.stringify(name).replace(/</g, "\\u003c")},ES=${es},go=m=>"https://wa.me/"+WA+"?text="+encodeURIComponent(m);
+function order(){const a=document.getElementById("og");if(!a)return;const L=[];let sum=0,cur=null,ok=true;
+  document.querySelectorAll(".qt").forEach(q=>{const n=+q.querySelector("b").textContent;if(!n)return;L.push("- "+n+" × "+q.dataset.n+(q.dataset.p?" ("+q.dataset.p+")":""));
+    const m=q.dataset.p.match(/^\\s*([€$£]?)\\s*(\\d+(?:[.,]\\d{1,2})?)\\s*([€$£]?)\\s*$/),u=m&&(m[1]||m[3]);if(!m||(cur!==null&&cur!==u))ok=false;else{cur=u;sum+=n*m[2].replace(",",".")}});
+  const t=L.length&&ok?"Total: "+sum.toLocaleString(ES?"es-ES":"en-GB",{maximumFractionDigits:2})+(cur?" "+cur:""):"";document.getElementById("tot").textContent=t;
+  a.setAttribute("aria-disabled",!L.length);if(L.length)a.href=go((ES?"Hola, quiero hacer un pedido en ":"Hi, I'd like to order from ")+NM+":\\n"+L.join("\\n")+(t?"\\n"+t:""));else a.removeAttribute("href")}
+document.addEventListener("click",e=>{const o=e.target.closest("[data-o]");if(o)document.getElementById(o.dataset.o).showModal();
+  if(e.target.closest("[data-x]"))e.target.closest("dialog").close();
+  const d=e.target.closest("[data-d]");if(d){const b=d.parentNode.querySelector("b");b.textContent=Math.max(0,+b.textContent+ +d.dataset.d);order()}});
+const bk=document.getElementById("bk");if(bk)bk.addEventListener("submit",e=>{e.preventDefault();const f=bk.elements,u=go((ES?"Hola, quisiera reservar una mesa en ":"Hi, I'd like to book a table at ")+NM+".\\n"+(ES?"Nombre: ":"Name: ")+f.n.value+"\\n"+(ES?"Personas: ":"Guests: ")+f.g.value+"\\n"+(ES?"Día: ":"Date: ")+f.d.value.split("-").reverse().join("/")+"\\n"+(ES?"Hora: ":"Time: ")+f.h.value);if(!window.open(u,"_blank"))location.href=u});
+${live ? 'if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");' : ""}
+<\/script>
+</body></html>`;
+}
 function page(live) {
   const v = id => esc($(id).value.trim()), es = $("lang").value === "es";
   const c = $("color").value, wa = $("wa").value.replace(/\D/g,""), fg = lum(c) > .45 ? "#111" : "#fff";
@@ -324,6 +447,7 @@ function page(live) {
 <meta property="og:image" content="${ogImg}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(name)}"><meta property="og:locale" content="${es ? "es_ES" : "en_US"}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${ogImg}">
 <script type="application/ld+json">${JSON.stringify(ld).replace(/</g,"\\u003c")}<\/script>` : "");
+  if (bt && bt.k === "food") return cafePage({es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp: isUrl(mp) ? mp : "", ig, fb, web});
   return `<!doctype html><html lang="${es?"es":"en"}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${esc(title)}</title>${seo}<meta name="theme-color" content="${c}">
@@ -357,8 +481,8 @@ drawTpls();
 $("tpls").onclick = e => { const b = e.target.closest(".tp"); if (b) { if (!isPro() && !FREE_TPLS.includes(b.dataset.t)) return needPro("tpl"); $("tpl").value = b.dataset.t; markTpl(); preview(); } };
 $("color").addEventListener("input", () => { markTpl(); preview(); });
 /* a fresh iframe every time, so the preview can never keep showing an old page; keeps the scroll position */
-function drawView(html) {
-  const old = $("view"); let y = 0; try { y = old.contentWindow.scrollY || 0; } catch (e) {}
+function drawView(html, force) {
+  const old = $("view"); let y = 0; if (!force && old.srcdoc === html) return; try { y = old.contentWindow.scrollY || 0; } catch (e) {}
   const nv = old.cloneNode(false); nv.removeAttribute("srcdoc"); nv.srcdoc = html;
   if (y) nv.addEventListener("load", () => { try { nv.contentWindow.scrollTo(0, y); } catch (e) {} }, { once: true });
   old.replaceWith(nv);
@@ -373,11 +497,11 @@ function checkLinks() {
     if (h) { h.textContent = bad ? tr("badlink") : ""; h.hidden = !bad; }
   }
 }
-const preview = () => { try { drawView(page(false)); checkLinks(); return true; } catch (e) { console.error(e); toast(tr("prevfail")); return false; } };
+const preview = force => { try { drawView(page(false), force === true); checkLinks(); return true; } catch (e) { console.error(e); toast(tr("prevfail")); return false; } };
 
 /* update on typing, and again on change/blur (covers paste, autofill and some phone keyboards that skip "input") */
 for (const ev of ["input", "change", "focusout"]) document.querySelector("section").addEventListener(ev, e => { if (e.target.id !== "files") preview(); });
-$("refresh").onclick = () => { if (preview()) toast(tr("refreshed")); };
+$("refresh").onclick = () => { if (preview(true)) toast(tr("refreshed")); };
 async function shrink(file) {
   const img = await createImageBitmap(file), k = Math.min(1, 1000 / Math.max(img.width, img.height));
   const cv = document.createElement("canvas");
