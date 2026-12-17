@@ -709,6 +709,82 @@ ${flo}
 ${live ? '<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")<\/script>' : ""}
 </body></html>`;
 }
+/* ===== Shop or store: boutique design (from shop.html), filled with the form's fields, colour and template ===== */
+function shopPage(o) {
+  const {es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp, ig, fb, web} = o;
+  const T = (a, b) => es ? a : b, P = TPLS[tpl], dark = lum(P.bg) < .2, bt = TYPES.shop;
+  const lines = id => $(id).value.split("\n").map(x => x.trim()).filter(Boolean);
+  const svc = lines("services").map(x => { const m = x.match(/^(.+?)\s+[-–—]\s+([^-–—]*\d[^-–—]*)$/); return m ? [m[1], m[2]] : [x, ""]; });
+  const hrs = lines("hours"), addr = $("addr").value.trim(), bio = $("bio").value.trim(), rate = $("rating").value.trim();
+  const revs = lines("reviews").map(x => { const m = x.match(/^([^:]{2,40}):\s*(.+)$/); return m ? [m[1], m[2]] : ["", x]; });
+  const waUrl = m => "https://wa.me/" + wa + "?text=" + encodeURIComponent(m);
+  const hello = T("Hola, quisiera información sobre un producto de ", "Hi, I'd like information about a product at ") + name + ".";
+  const rm = rate.match(/^\s*(\d(?:[.,]\d)?)\s*(?:[·|\-–]\s*(.+))?$/);
+  const al = lum(c) > .25 ? c : `color-mix(in srgb,${c} 50%,#fff)`;
+  const ctaHref = wa ? waUrl(hello) : tel ? "tel:" + tel : "";
+  const ctaTxt = wa ? bt.cta[es ? 0 : 1] : T("Llamar", "Call");
+  const ctaExt = wa ? ' target="_blank" rel="noopener"' : "";
+  const cta = ctaHref ? `<a class="btn" href="${esc(ctaHref)}"${ctaExt}>${ctaTxt}</a>` : "";
+  const hdrBtn = ctaHref ? `<a class="btn s" href="${esc(ctaHref)}"${ctaExt}>${wa ? "WhatsApp" : T("Llamar", "Call")}</a>` : "";
+  const ext = (h, t) => `<a class="btn o" href="${esc(h)}" target="_blank" rel="noopener">${esc(t)}</a>`;
+  const tag = bio.length > 240 ? bio.slice(0, 239).replace(/\s+\S*$/, "") + "…" : bio;
+  const rateTxt = rm ? `★ ${rm[1]}${rm[2] ? " · " + rm[2] + (/^[\d.,\s]+$/.test(rm[2]) ? T(" reseñas", " reviews") : "") : ""}` : rate ? "★ " + rate : "";
+  const ks = [rateTxt, hrs[0] || "", addr].filter(Boolean).slice(0, 3);
+  const imgVars = photos.map((p, i) => `--i${i}:url("${src(p, i)}")`).join(";");
+  const bg = i => `style="background-image:var(--i${i})"`;
+  const prodPics = photos.map((_, i) => i).filter(i => i > 0);
+  const extra = prodPics.slice(0);
+  const aboutPic = bio.length > 240 && extra.length ? extra[0] : -1;
+  const visitPic = extra.find(i => i !== aboutPic);
+  const handle = ig ? handleOf(ig, "ig") : "";
+  const steps = T(["Escríbenos o ven a vernos", "Cuéntanos qué buscas", "Te ayudamos a elegir"], ["Message us or drop by", "Tell us what you are looking for", "We help you choose"]);
+  const S = [];
+  if (svc.length) S.push({id: "productos", body: `<h2>${bt.svcH[es ? 0 : 1]}</h2>${wa ? `<p>${T("Toca un producto y te respondemos por WhatsApp.", "Tap a product and we answer on WhatsApp.")}</p>` : ""}<div class="g">${svc.map(([n, p], i) => `<div class="cd">${prodPics.length ? `<div class="ph" ${bg(prodPics[i % prodPics.length])} role="img" aria-label="${esc(n)}"></div>` : ""}<div class="cb"><h3>${esc(n)}</h3>${p ? `<span class="pr">${esc(p)}</span>` : ""}${wa ? `<a class="btn s" href="${esc(waUrl(T("Hola, me interesa: ", "Hi, I'm interested in: ") + n))}" target="_blank" rel="noopener">${T("Me interesa", "I'm interested")}</a>` : ""}</div></div>`).join("")}</div>`});
+  if (bio.length > 240) S.push({id: "sobre", body: `<div class="two">${aboutPic >= 0 ? `<div class="ar pf" ${bg(aboutPic)} role="img" aria-label="${esc(name)}"></div>` : ""}<div><h2>${T("Sobre ", "About ")}${esc(name)}</h2><p class="bio">${esc(bio)}</p></div></div>`});
+  S.push({id: "comprar", body: `<h2>${T("Cómo comprar", "How to buy")}</h2><div class="g">${steps.map(x => `<div class="st"><h3>${esc(x)}</h3></div>`).join("")}</div>`});
+  if (revs.length || rate) S.push({id: "opiniones", body: `<h2>${T("Opiniones", "Reviews")}</h2>${rateTxt ? `<p class="rt">${esc(rateTxt)}</p>` : ""}${revs.length ? `<div class="g">${revs.map(([n, t]) => `<div class="rv"><b>★★★★★</b><p>“${esc(t)}”</p>${n ? `<p class="tg">${esc(n)}</p>` : ""}</div>`).join("")}</div>` : ""}`});
+  if (hrs.length || addr || mp || tel || ig || fb || web) S.push({id: "visit", body: `<div class="two">${visitPic !== undefined ? `<div class="ar pf" ${bg(visitPic)} role="img" aria-label="${T("Visítanos", "Visit us")}"></div>` : ""}<div><h2>${T("Visítanos", "Visit us")}</h2>${addr ? `<p>${esc(addr)}</p>` : ""}${hrs.map(x => `<p>${esc(x)}</p>`).join("")}${tel ? `<p><a href="tel:${tel}">${esc($("tel").value)}</a></p>` : ""}${photos.length > 1 ? `<div class="ig">${photos.slice(1, 5).map((_, i) => `<div ${bg(i + 1)}></div>`).join("")}</div>` : ""}<div class="row">${mp ? ext(mp, T("Cómo llegar", "Get directions")) : ""}${ig ? ext(ig, handle ? T("Síguenos en Instagram ", "Follow us on Instagram ") + handle : "Instagram") : ""}${fb ? ext(fb, "Facebook") : ""}${web ? ext(web, T("Web", "Website")) : ""}</div></div></div>`});
+  const cyc = ["a", "", "c"];
+  const secs = S.map((s, i) => `<section id="${s.id}"${cyc[i % 3] ? ` class="${cyc[i % 3]}"` : ""}><div class="w">${s.body}</div></section>`).join("\n");
+  const flo = ctaHref ? `<a class="btn fw" href="${esc(ctaHref)}"${ctaExt}>${wa ? "WhatsApp" : T("Llamar", "Call")}</a>` : "";
+  return `<!doctype html><html lang="${es ? "es" : "en"}"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>${esc(title)}</title>${seo}<meta name="theme-color" content="${c}">
+${live ? '<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">' : ""}
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>:root{--bg:${P.bg};--tx:${P.ink};--iv:${dark ? `color-mix(in srgb,#fff 7%,${P.bg})` : `color-mix(in srgb,#fff 70%,${P.bg})`};--ch:color-mix(in srgb,${c} ${dark ? 12 : 14}%,${P.bg});--ln:color-mix(in srgb,${P.ink} 16%,${P.bg});--a:${c};--af:${fg};--al:${al};--at:color-mix(in srgb,${c} 62%,${P.ink});--m:clamp(20px,5vw,56px);${imgVars}}
+*{box-sizing:border-box;margin:0}html{scroll-behavior:smooth;scroll-padding-top:80px}body{font:17px/1.65 Nunito,system-ui,sans-serif;background:var(--bg);color:var(--tx);padding:0 env(safe-area-inset-right) calc(84px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
+h1,h2,h3{font-family:'Cormorant Garamond',Georgia,serif;line-height:1.08;font-weight:600;overflow-wrap:anywhere}h1{font-size:clamp(42px,8vw,80px)}h2{font-size:clamp(34px,5vw,50px);margin-bottom:14px}h3{font-size:25px}
+h2:after{content:"";display:block;width:96px;height:5px;margin-top:10px;border-radius:9px;background:linear-gradient(90deg,var(--a),var(--al))}
+p+p{margin-top:6px}.bio{white-space:pre-line}
+section{padding:64px var(--m)}.w{max-width:1100px;margin:auto}.a{background:var(--iv)}.c{background:var(--ch)}
+header{position:sticky;top:0;z-index:5;background:var(--iv);border-bottom:1px solid var(--ln);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px var(--m);padding-top:calc(10px + env(safe-area-inset-top))}
+.br{font:700 28px 'Cormorant Garamond',Georgia,serif;color:var(--at);text-decoration:none;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:0 28px;border-radius:999px;font:700 17px Nunito,sans-serif;text-decoration:none;border:2px solid var(--a);background:var(--a);color:var(--af);cursor:pointer;text-align:center}.btn.o{background:none;color:var(--at);border-color:var(--a)}.btn.s{min-height:44px;padding:0 18px;flex:none}
+a{color:var(--at)}
+.hb{position:relative;width:100%;min-width:0;display:flex;align-items:flex-end;min-height:min(78vh,620px);aspect-ratio:4/5;border-radius:32px;overflow:hidden;background:var(--a);padding:clamp(20px,4vw,48px)}.hb.ph{background:linear-gradient(to top,rgba(20,14,10,.72),rgba(20,14,10,0) 55%),var(--i0) 58% center/cover}.hb h1{color:var(--af);max-width:11em}.hb.ph h1{color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.35)}
+@media(min-width:820px){.hb{aspect-ratio:16/8;min-height:0}}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin:24px 0}.ks{display:flex;flex-wrap:wrap;gap:10px 22px;list-style:none;padding:0;font-weight:700}.ks li:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;background:var(--a)}
+.g{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin-top:26px}.cd{background:var(--iv);border:1px solid var(--ln);border-radius:26px;overflow:hidden;display:flex;flex-direction:column}
+.ph{aspect-ratio:4/5;background-size:cover;background-position:center}.cb{padding:18px;display:flex;flex-direction:column;gap:8px;flex:1;align-items:flex-start}.cb .btn{margin-top:auto}.pr{color:var(--at);font-weight:700}
+.two{display:grid;gap:36px;align-items:center;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}.ar{border-radius:999px 999px 28px 28px;background-size:cover;background-position:center;width:100%}.pf{aspect-ratio:4/5;max-width:420px;width:100%;justify-self:center}
+.st{border-top:5px solid var(--a);padding:22px;background:var(--iv);border-radius:22px}
+.rv{background:var(--iv);border-radius:24px;padding:24px}.rv b{color:var(--at);letter-spacing:2px}.tg{font-size:14px;font-weight:700;opacity:.7}.rt{font:600 34px 'Cormorant Garamond',Georgia,serif;color:var(--at)}
+.ig{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:20px 0}.ig div{aspect-ratio:1;border-radius:18px;background-size:cover;background-position:center}
+footer{padding:36px var(--m);background:var(--ch);text-align:center}footer a{font-weight:700}
+.fw{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:9;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+a:focus-visible,button:focus-visible{outline:3px solid var(--at);outline-offset:3px}
+@media(min-width:820px){body{padding-bottom:0}.fw{bottom:24px;right:24px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}</style></head><body>
+<header><a class="br" href="#">${esc(name)}</a>${hdrBtn}</header>
+<section style="padding-bottom:40px"><div class="w"><div class="hb${photos[0] ? " ph" : ""}"${photos[0] ? ` role="img" aria-label="${esc(name)}"` : ""}><h1>${esc(name)}</h1></div><div style="margin-top:32px;max-width:40em">${tag ? `<p class="bio">${esc(tag)}</p>` : ""}<div class="row">${cta}${mp ? ext(mp, T("Cómo llegar", "Get directions")) : ""}</div>${ks.length ? `<ul class="ks">${ks.map(k => `<li>${esc(k)}</li>`).join("")}</ul>` : ""}</div></div></section>
+${secs}
+<footer><p><b>${esc(name)}</b></p><p><a href="https://easylandx.github.io/git/?utm_source=madewith&amp;utm_medium=footer&amp;utm_content=${slug()}" target="_blank" rel="noopener">Made with Gitup</a></p></footer>
+${flo}
+${live ? '<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")<\/script>' : ""}
+</body></html>`;
+}
 function page(live) {
   const v = id => esc($(id).value.trim()), es = $("lang").value === "es";
   const c = $("color").value, wa = $("wa").value.replace(/\D/g,""), fg = lum(c) > .45 ? "#111" : "#fff";
@@ -758,6 +834,7 @@ function page(live) {
   if (bt && bt.k === "health") return healthPage({es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp: isUrl(mp) ? mp : "", ig, fb, web});
   if (bt && bt.k === "beauty") return beautyPage({es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp: isUrl(mp) ? mp : "", ig, fb, web});
   if (bt && bt.k === "fitness") return fitnessPage({es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp: isUrl(mp) ? mp : "", ig, fb, web});
+  if (bt && bt.k === "shop") return shopPage({es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp: isUrl(mp) ? mp : "", ig, fb, web});
   if (bt && bt.k === "food") return cafePage({es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp: isUrl(mp) ? mp : "", ig, fb, web});
   return `<!doctype html><html lang="${es?"es":"en"}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
