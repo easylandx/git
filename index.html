@@ -1531,7 +1531,11 @@ async function vcApi(path, body) {
   let r;
   if (viaProxy) r = await relay();
   else try { r = await fetch("https://api.vercel.com" + path, opt); } catch { viaProxy = true; r = await relay(); }
-  if (!r.ok) throw Object.assign(new Error("Vercel " + r.status), {status: r.status});
+  if (!r.ok) {
+    let detail = ""; try { const j = await r.clone().json(); detail = ((j.error && (j.error.code || "") + " " + (j.error.message || "")) || j.message || "").trim(); } catch {}
+    console.error("Vercel", r.status, path.split("?")[0], detail);
+    throw Object.assign(new Error("Vercel " + r.status + " " + detail), {status: r.status, detail});
+  }
   return r.json();
 }
 function authorizeVercel() {
@@ -1552,9 +1556,11 @@ async function deployVercel(name) {
 }
 /* the real public address: Vercel adds a suffix when <name>.vercel.app belongs to someone else */
 async function vercelHost(name) {
-  const list = (await vcApi(`/v9/projects/${name}/domains`)).domains || [];
-  const own = list.find(x => x.name.endsWith(".vercel.app") && !x.redirect);
-  return own ? own.name : name + ".vercel.app";
+  try {
+    const list = (await vcApi(`/v9/projects/${name}/domains`)).domains || [];
+    const own = list.find(x => x.name.endsWith(".vercel.app") && !x.redirect);
+    return own ? own.name : name + ".vercel.app";
+  } catch (e) { return name + ".vercel.app"; } /* e.g. the integration has no Domains permission: the deploy itself worked */
 }
 async function publishVercel(canSignIn) {
   if (!ready()) return;
@@ -1578,8 +1584,8 @@ async function publishVercel(canSignIn) {
     sayBoth(`${esc(tr("live"))} ${pubLink(url, url)}<br>${pubLink("https://vercel.com/dashboard", tr("vmanage"))}`, true);
   } catch (e) {
     console.error(e);
-    if (e.status === 401 || e.status === 403) { store("sessionStorage", GU.vToken, null); if (canSignIn) return authorizeVercel(); }
-    sayBoth(e.status === 409 ? tr("takenH") : tr("perr"));
+    if (e.status === 401) { store("sessionStorage", GU.vToken, null); if (canSignIn) return authorizeVercel(); }
+    sayBoth(e.status === 409 ? tr("takenH") : tr("perr") + (e.detail ? " (" + e.detail + ")" : ""));
   } finally { setPubBusy(false); }
 }
 $("npub").onclick = () => { selectHost("netlify"); if (!anyBusy()) publishNetlify(true); };
@@ -1771,7 +1777,7 @@ markTpl(); preview();
   try {
     const r = await wfetch(WORKER + "/api/vercel-token", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({code: q.get("code"), redirect_uri: VC_REDIRECT})});
     const d = await r.json();
-    if (!r.ok || !d.access_token) throw new Error("token");
+    if (!r.ok || !d.access_token) throw new Error("token: " + (d.error || r.status) + (d.vercel_status ? " (vercel " + d.vercel_status + ")" : ""));
     store("sessionStorage", GU.vToken, d.access_token);
     store("sessionStorage", GU.vTeam, d.team_id || null);
     publishVercel(false);
