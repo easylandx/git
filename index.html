@@ -401,6 +401,106 @@ ${live ? 'if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.j
 <\/script>
 </body></html>`;
 }
+/* ===== Beauty, hair or aesthetics: lash-studio design (from lash.html), filled with the form's fields, colour and template ===== */
+function beautyPage(o) {
+  const {es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp, ig, fb, web} = o;
+  const T = (a, b) => es ? a : b, P = TPLS[tpl], dark = lum(P.bg) < .2, bt = TYPES.beauty;
+  const lines = id => $(id).value.split("\n").map(x => x.trim()).filter(Boolean);
+  const svc = lines("services").map(x => { const m = x.match(/^(.+?)\s+[-–—]\s+([^-–—]*\d[^-–—]*)$/); return m ? [m[1], m[2]] : [x, ""]; });
+  const hrs = lines("hours"), addr = $("addr").value.trim(), bio = $("bio").value.trim(), rate = $("rating").value.trim();
+  const revs = lines("reviews").map(x => { const m = x.match(/^([^:]{2,40}):\s*(.+)$/); return m ? [m[1], m[2]] : ["", x]; });
+  const extras = photos.slice(1).map((p, i) => src(p, i + 1));
+  const waUrl = m => "https://wa.me/" + wa + "?text=" + encodeURIComponent(m);
+  const hello = T("Hola, quisiera pedir cita en ", "Hi, I'd like to book an appointment at ") + name + ".";
+  const ext = (h, t, cls = "") => `<a class="btn${cls}" href="${esc(h)}" target="_blank" rel="noopener">${esc(t)}</a>`;
+  const rm = rate.match(/^\s*(\d(?:[.,]\d)?)\s*(?:[·|\-–]\s*(.+))?$/);
+  const cta = wa ? `<a class="btn" id="wa1" href="${waUrl(hello)}" target="_blank" rel="noopener">${bt.cta[es ? 0 : 1]}</a>` : tel ? `<a class="btn" href="tel:${tel}">${esc($("tel").value)}</a>` : "";
+  const tag = bio.length > 240 ? bio.slice(0, 239).replace(/\s+\S*$/, "") + "…" : bio;
+  const S = [];
+  if (svc.length) S.push({id: "servicios", body: `<h2>${bt.svcH[es ? 0 : 1]}</h2><div class="hr"></div>
+<div class="${extras.length ? "g2" : ""}"><div class="fees">${svc.map(([n, p]) => `<div class="fee"><b class="fn">${esc(n)}</b>${p ? `<b class="fp">${esc(p)}</b>` : ""}</div>`).join("")}</div>
+${extras.length ? `<div class="arches">${extras.slice(0, 2).map(u => `<div class="arch"><img src="${u}" alt="${esc(name)}" loading="lazy"></div>`).join("")}</div>` : ""}</div>`});
+  S.push({id: "proceso", body: `<h2>${bt.st.h[es ? 0 : 1]}</h2><div class="hr"></div><div class="steps">${bt.st.s[es ? 0 : 1].map((x, i) => `<div class="stp"><b>${i + 1}</b><div><h3>${x}</h3></div></div>`).join("")}</div>`});
+  if (extras.length > 2) S.push({id: "fotos", body: `<h2>${T("Galería", "Gallery")}</h2><div class="hr"></div><div class="pics">${extras.slice(2).map(u => `<div class="arch"><img src="${u}" alt="${esc(name)}" loading="lazy"></div>`).join("")}</div>`});
+  if (revs.length || rate) S.push({id: "opiniones", body: `<h2>${T("Opiniones", "Reviews")}</h2><div class="hr"></div>${rate ? `<p class="rate">${rm ? `★ ${esc(rm[1])}${rm[2] ? ` <small>${esc(rm[2])}${/^[\d.,\s]+$/.test(rm[2]) ? T(" reseñas", " reviews") : ""}</small>` : ""}` : `★ ${esc(rate)}`}</p>` : ""}<div class="g3">${revs.map(([n, t]) => `<div class="card"><p>“${esc(t)}”</p>${n ? `<b>${esc(n)}</b>` : ""}</div>`).join("")}</div>`});
+  if (wa) S.push({id: "cita", body: `<div class="g2"><div><h2>${T("Pide tu cita", "Book your visit")}</h2><div class="hr"></div><p class="mut">${T("Cuéntanos qué te apetece. Se abre WhatsApp con el mensaje listo para enviar.", "Tell us what you'd like. WhatsApp opens with the message ready to send.")}</p></div>
+<form id="cf" class="card"><label>${T("Tu nombre", "Your name")}<input name="nm" required autocomplete="name"></label>
+${svc.length ? `<label>${T("Me interesa", "I'm interested in")}<select name="sv">${svc.map(([n]) => `<option>${esc(n)}</option>`).join("")}</select></label>` : ""}
+<label>${T("Mejor momento", "Best time")}<select name="fr"><option>${T("Mañanas", "Mornings")}</option><option>${T("Tardes", "Afternoons")}</option><option>${T("Sábados", "Saturdays")}</option></select></label>
+<div class="row"><button class="btn" type="submit">${T("Pedir cita por WhatsApp", "Book on WhatsApp")}</button></div></form></div>`});
+  if (hrs.length || addr || mp || tel || ig || fb || web) S.push({id: "llegar", body: `<div class="g2"><div><h2>${T("Visítanos", "Find us")}</h2><div class="hr"></div>
+${addr ? `<p><b>${T("Dirección", "Address")}:</b> ${esc(addr)}</p>` : ""}${tel ? `<p><b>${T("Teléfono", "Phone")}:</b> <a href="tel:${tel}">${esc($("tel").value)}</a></p>` : ""}
+<div class="row">${mp ? ext(mp, T("Cómo llegar", "Get directions")) : ""}${wa ? ext("https://wa.me/" + wa, "WhatsApp", " o") : ""}${ig ? ext(ig, "Instagram", " o") : ""}${fb ? ext(fb, "Facebook", " o") : ""}${web ? ext(web, T("Web", "Website"), " o") : ""}</div></div>
+${hrs.length ? `<div class="card"><h3>${bt.hrsH[es ? 0 : 1]}</h3>${hrs.map(x => `<p class="hl">${esc(x)}</p>`).join("")}</div>` : ""}</div>`});
+  const secs = S.map((s, i) => `<section id="${s.id}" class="${i % 2 ? "alt" : ""}"><div class="w">${s.body}</div></section>`).join("\n");
+  const navLinks = S.filter(s => ["servicios", "opiniones", "llegar"].includes(s.id));
+  return `<!doctype html><html lang="${es ? "es" : "en"}"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>${esc(title)}</title>${seo}<meta name="theme-color" content="${c}">
+${live ? '<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">' : ""}
+<style>
+:root{--bg:${P.bg};--ink:${P.ink};--a:${c};--af:${fg};--at:color-mix(in srgb,${c} 62%,${P.ink});--tint:color-mix(in srgb,${c} ${dark ? 16 : 20}%,${P.bg});--mut:color-mix(in srgb,${P.ink} 66%,${P.bg});--ln:color-mix(in srgb,${P.ink} 22%,${P.bg});--card:${dark ? "color-mix(in srgb,#fff 6%,var(--bg))" : "#fff"};--sd:Didot,"Bodoni 72","Bodoni MT","Playfair Display",Georgia,serif;--pad:clamp(24px,7vw,96px)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;padding-top:calc(60px + env(safe-area-inset-top));padding-bottom:calc(84px + env(safe-area-inset-bottom));font:16px/1.6 "Helvetica Neue",Helvetica,Arial,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg)}
+img{display:block;width:100%;height:auto}
+.w{width:min(1080px,100% - 2 * var(--pad));margin-inline:auto}
+section{padding-block:clamp(48px,7vw,88px);background:var(--bg)}section.alt{background:var(--tint)}
+h1,h2,h3{font-family:var(--sd);font-weight:400;line-height:1.12;margin:0 0 .5em;overflow-wrap:anywhere}
+h1{font-size:clamp(34px,6vw,58px)}h2{font-size:clamp(28px,4.2vw,42px)}h3{font-size:22px}
+p{margin:0 0 .9em;max-width:62ch}.mut{color:var(--mut)}
+.hr{height:2px;width:64px;background:var(--a);margin-block:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:10px 26px;font:inherit;font-weight:700;border:2px solid var(--a);background:var(--a);color:var(--af);text-decoration:none;cursor:pointer;text-align:center;border-radius:99px}
+.btn.o{background:transparent;color:var(--ink);border-color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+:focus-visible{outline:3px solid var(--a);outline-offset:3px}
+#top{position:fixed;inset:0 0 auto 0;padding-top:env(safe-area-inset-top);height:calc(60px + env(safe-area-inset-top));background:var(--bg);border-bottom:2px solid var(--a);z-index:50}
+#top .w{display:flex;align-items:center;justify-content:space-between;height:60px;gap:12px}
+#top .br{font-family:var(--sd);font-size:22px;color:var(--ink);text-decoration:none;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#top .nav{margin-left:auto;display:none;gap:20px}#top .nav a{color:var(--ink);text-decoration:none;font-weight:700}
+@media(min-width:900px){#top .nav{display:flex}}
+#top .btn{min-height:40px;padding-inline:18px;font-size:14px;flex:none}
+#bar{position:fixed;inset:auto 0 0 0;display:grid;grid-template-columns:3fr 2fr;gap:8px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:2px solid var(--a);z-index:50}
+#bar.one{grid-template-columns:1fr}
+@media(min-width:900px){#bar{inset:auto 24px 24px auto;grid-template-columns:auto auto;border:2px solid var(--a);border-radius:99px;padding:8px}}
+.hero{background:var(--tint)}
+.hero .w{display:grid;gap:32px;align-items:center;padding-block:clamp(32px,6vw,72px)}
+@media(min-width:800px){.hero .w{grid-template-columns:${photos[0] ? "5fr 6fr" : "1fr"}}}
+.arch{border-top-left-radius:999px;border-top-right-radius:999px;overflow:hidden;background:var(--tint)}
+.arch img{aspect-ratio:3/4;object-fit:cover}
+.hero .arch{max-width:460px;width:100%;margin-inline:auto;border:3px solid var(--a)}
+.hero .arch img{aspect-ratio:4/5}
+.g2{display:grid;gap:32px;align-items:start}@media(min-width:800px){.g2{grid-template-columns:1fr 1fr}}
+.g3{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.card{border:1px solid var(--ln);padding:22px;background:var(--card);border-radius:18px}
+.fee{display:grid;grid-template-columns:1fr auto;gap:12px;padding-block:14px;border-bottom:1px solid var(--ln);align-items:baseline}
+.fn{font-size:19px}.fp{font-family:var(--sd);font-size:24px;font-weight:400;color:var(--at);white-space:nowrap}
+.arches{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px}
+.pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:14px}
+.stp{display:grid;grid-template-columns:48px 1fr;gap:14px;padding-block:14px;border-bottom:1px solid var(--ln);align-items:center}
+.stp b{font-family:var(--sd);font-size:34px;font-weight:400;color:var(--at)}.stp h3{margin:0}
+.rate{font-family:var(--sd);font-size:34px;color:var(--at);margin-bottom:16px}.rate small{font:14px "Helvetica Neue",Arial,sans-serif;color:var(--mut)}
+.card b{color:var(--at)}.hl{margin:0 0 .4em}
+label{display:block;font-weight:700;font-size:14px;margin:16px 0 0}
+input,select{display:block;width:100%;min-height:50px;margin-top:6px;border:1px solid var(--ln);border-radius:12px;padding:8px 14px;font:inherit;font-weight:400;background:${dark ? "var(--bg)" : "#fff"};color:var(--ink)}
+form .row{margin-top:20px}
+a{color:var(--at);font-weight:700}.btn{color:var(--af)}.btn.o{color:var(--ink)}#top .br{color:var(--ink)}
+footer{background:${dark ? "#000" : "color-mix(in srgb," + c + " 34%,var(--bg))"};padding-block:36px;color:var(--mut)}footer .w p{margin-bottom:.6em}
+</style></head><body>
+<header id="top"><div class="w"><a class="br" href="#">${esc(name)}</a><nav class="nav">${navLinks.map(s => `<a href="#${s.id}">${{servicios: bt.svcH[es ? 0 : 1], opiniones: T("Opiniones", "Reviews"), llegar: T("Visítanos", "Find us")}[s.id]}</a>`).join("")}</nav>${cta ? cta.replace('class="btn"', 'class="btn" id="wa0"').replace(/id="wa1"/, "") : ""}</div></header>
+<main>
+<div class="hero"><div class="w">${photos[0] ? `<div class="arch"><img src="${src(photos[0], 0)}" alt="${esc(name)}"></div>` : ""}<div><h1>${esc(name)}</h1><div class="hr"></div>${tag ? `<p class="mut">${esc(tag)}</p>` : ""}<div class="row">${cta}${svc.length ? `<a class="btn o" href="#servicios">${T("Ver tratamientos", "See treatments")}</a>` : ""}</div></div></div></div>
+${secs}
+</main>
+<footer><div class="w"><p><b>${esc(name)}</b>${addr ? `<br>${esc(addr)}` : ""}${tel ? `<br>${T("Teléfono", "Phone")}: <a href="tel:${tel}">${esc($("tel").value)}</a>` : ""}</p><p><a href="https://easylandx.github.io/git/?utm_source=madewith&amp;utm_medium=footer&amp;utm_content=${slug()}" target="_blank" rel="noopener">Made with Gitup</a></p></div></footer>
+${cta ? `<nav id="bar"${tel && wa ? "" : ' class="one"'}>${cta.replace(/ id="wa[01]"/, "")}${tel && wa ? `<a class="btn o" href="tel:${tel}">${T("Llamar", "Call")}</a>` : ""}</nav>` : ""}
+<script>
+const WA=${JSON.stringify(wa)},NM=${JSON.stringify(name).replace(/</g, "\\u003c")},ES=${es},go=m=>"https://wa.me/"+WA+"?text="+encodeURIComponent(m);
+const cf=document.getElementById("cf");if(cf)cf.addEventListener("submit",e=>{e.preventDefault();const f=new FormData(cf),sv=f.get("sv");
+  const u=go((ES?"Hola, quisiera pedir cita en ":"Hi, I'd like to book an appointment at ")+NM+".\\n"+(ES?"Nombre: ":"Name: ")+f.get("nm")+(sv?"\\n"+(ES?"Me interesa: ":"Interested in: ")+sv:"")+"\\n"+(ES?"Mejor momento: ":"Best time: ")+f.get("fr"));if(!window.open(u,"_blank"))location.href=u});
+${live ? 'if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");' : ""}
+<\/script>
+</body></html>`;
+}
 function page(live) {
   const v = id => esc($(id).value.trim()), es = $("lang").value === "es";
   const c = $("color").value, wa = $("wa").value.replace(/\D/g,""), fg = lum(c) > .45 ? "#111" : "#fff";
@@ -447,6 +547,7 @@ function page(live) {
 <meta property="og:image" content="${ogImg}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(name)}"><meta property="og:locale" content="${es ? "es_ES" : "en_US"}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${ogImg}">
 <script type="application/ld+json">${JSON.stringify(ld).replace(/</g,"\\u003c")}<\/script>` : "");
+  if (bt && bt.k === "beauty") return beautyPage({es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp: isUrl(mp) ? mp : "", ig, fb, web});
   if (bt && bt.k === "food") return cafePage({es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp: isUrl(mp) ? mp : "", ig, fb, web});
   return `<!doctype html><html lang="${es?"es":"en"}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
