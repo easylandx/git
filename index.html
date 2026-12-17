@@ -79,6 +79,8 @@ main>section:nth-of-type(2)>#refresh{margin-top:0}
 .pill{width:auto;height:42px;margin:0;padding:0 16px;border-radius:99px;display:inline-flex;align-items:center;font-weight:800;font-size:.9rem;white-space:nowrap}
 [hidden].pill{display:none!important}
 span.pill{background:#e8f7ee;color:#1d6b3c;border:2px solid #1d6b3c}
+#lkfine{margin-top:14px}#lkbox{padding-top:4px}.lkc{display:flex;gap:8px;align-items:center}.lkc input{flex:1}.lkc .lkr{width:auto;margin:0;padding:8px 14px}#lknote{display:block;margin-top:10px;color:#566074;font-size:.82rem;line-height:1.4}
+body.free label.lkpro::after{content:"PRO";margin-left:8px;padding:1px 6px;border-radius:99px;background:#fbbc04;color:#3b2d00;font:800 9px/1.5 system-ui,sans-serif;letter-spacing:.05em;vertical-align:middle}
 .tp{position:relative}
 body.free .tp.lock::after{content:"PRO";position:absolute;top:-6px;right:-6px;padding:1px 6px;border-radius:99px;background:#fbbc04;color:#3b2d00;font:800 9px/1.5 system-ui,sans-serif;letter-spacing:.05em}
 body.free #fill::after{content:"PRO";margin-left:8px;padding:1px 7px;border-radius:99px;background:#fbbc04;color:#3b2d00;text-shadow:none;font:800 10px/1.5 system-ui,sans-serif;letter-spacing:.05em;vertical-align:middle}
@@ -166,8 +168,21 @@ body.up #genfields,body.up #pwafields,body.up #stylefields{display:none}
 <button id="refresh" type="button" class="alt" style="margin-bottom:14px" data-ui="refresh">Update preview</button>
 <div class="seg" id="devices" role="group"><button type="button" data-dev="mobile" data-ui="mobile" aria-pressed="true">📱 Mobile</button><button type="button" data-dev="desktop" data-ui="desktop" aria-pressed="false">🖥️ Desktop</button></div>
 <div id="frame"><iframe id="view" title="Preview"></iframe></div>
-<div id="stylefields"><label data-ui="tplLabel">Template</label><div id="tpls"></div><input type="hidden" id="tpl" value="classic">
-<label for="color" data-ui="color">Colour</label><input id="color" type="color" value="#1a73e8"></div></section>
+<div id="stylefields"><label data-ui="tplLabel">Look</label><div id="tpls"></div><input type="hidden" id="tpl" value="original"><input type="hidden" id="lookx" value="{}">
+<label for="color" data-ui="color">Colour</label><input id="color" type="color" value="#1a73e8">
+<details id="lkfine"><summary data-ui="lkFine">Fine-tune the look</summary><div id="lkbox">
+<label data-ui="lkBg" class="lkpro">Background colour</label><div class="lkc"><input type="color" id="lk_bg"><button type="button" class="alt lkr" data-r="bg" data-ui="lkAuto">Auto</button></div>
+<label data-ui="lkInk" class="lkpro">Text colour</label><div class="lkc"><input type="color" id="lk_ink"><button type="button" class="alt lkr" data-r="ink" data-ui="lkAuto">Auto</button></div>
+<label data-ui="lkCard" class="lkpro">Card colour</label><div class="lkc"><input type="color" id="lk_card"><button type="button" class="alt lkr" data-r="card" data-ui="lkAuto">Auto</button></div>
+<label for="lk_font" data-ui="lkFont" class="lkpro">Typeface</label><select id="lk_font"></select>
+<label for="lk_bgs" data-ui="lkBgs" class="lkpro">Page background</label><select id="lk_bgs"></select>
+<label for="lk_shape" data-ui="lkShape">Shapes</label><select id="lk_shape"></select>
+<label for="lk_btn" data-ui="lkBtn">Buttons</label><select id="lk_btn"></select>
+<div id="lkrow_gal"><label for="lk_gal" data-ui="lkGal" class="lkpro">Gallery</label><select id="lk_gal"></select></div>
+<div id="lkrow_sp"><label for="lk_sp" data-ui="lkSp" class="lkpro">Spacing</label><select id="lk_sp"></select></div>
+<small id="lknote" data-ui="lkNote">Pick a look first, then adjust anything. Choosing another look resets these changes.</small>
+</div></details>
+</div></section>
 </main>
 <footer class="credit" data-uih="credit"></footer>
 <dialog id="help" aria-labelledby="helpTitle"><div id="helpText"></div><form method="dialog"><button id="helpClose"></button></form></dialog>
@@ -187,9 +202,9 @@ body.up #genfields,body.up #pwafields,body.up #stylefields{display:none}
 const $ = id => document.getElementById(id);
 const L = () => $("lang").value === "es" ? "es" : "en";
 const tr = (k, ...a) => { const v = (UI[L()] || UI.en)[k]; return typeof v === "function" ? v(...a) : v; };
-const FREE_TPLS = ["classic","soft"], PRO_KEY = "gitup_pro_unlocked";
+const FREE_TPLS = ["original","classic","soft"], PRO_KEY = "gitup_pro_unlocked";
 const isPro = () => { try { return localStorage.getItem(PRO_KEY) === "true"; } catch { return false; } };
-const TPLES = {classic:"Clásica",bold:"Atrevida",elegant:"Elegante",dark:"Oscura",gallery:"Galería",soft:"Suave"};
+const TPLES = {original:"Original",classic:"Clásica",bold:"Atrevida",elegant:"Elegante",dark:"Oscura",gallery:"Galería",soft:"Suave"};
 
 let photos = [], upl = null, SITE_URL = ""; /* SITE_URL is set at publish time, so SEO tags can use absolute links */
 const say = t => $("msg").textContent = t;
@@ -200,6 +215,7 @@ const bizName = () => (upl && upl.name) || $("name").value.trim() || (isUrl(gq()
 const slug = () => bizName().normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40) || "my-business";
 
 const TPLS = {
+  original:{n:"Original",bg:"#f8fbff",ink:"#201b1d"},
   classic:{n:"Classic",bg:"#f8fbff",ink:"#201b1d"},
   bold:{n:"Bold",bg:"#f6e6ec",ink:"#201b1d"},
   elegant:{n:"Elegant",bg:"#fbf9f6",ink:"#2a2420"},
@@ -207,6 +223,109 @@ const TPLS = {
   gallery:{n:"Gallery",bg:"#ffffff",ink:"#201b1d"},
   soft:{n:"Soft",bg:"#f7eef2",ink:"#201b1d"}
 };
+
+/* ===== LOOK: one shared style layer for every business model =====
+   A model owns its layout and content. It never decides colours, fonts, shapes, backgrounds or gallery layout on its own:
+   the Look (a preset + the fine-tuning controls) is applied on top of any model by lookCSS().
+   TO ADD A NEW MODEL: add one entry to LOOKMAP under the model's type key (bt.k, or its base) listing its hooks:
+     vars  {bg,ink,card}: CSS variables the model uses for its own palette (models that read P.bg/P.ink need none)
+     body  1 if the model paints the page with a fixed body colour
+     cards / btn / imgs: CSS selectors of its cards, buttons and photos (shapes, button style and card colour act on these)
+     gal   selector of its photo gallery container (null if it has none: the Gallery control is then hidden)
+     sp    selector of its sections (null: the Spacing control is hidden). Only padding-top/bottom is changed, never the sides. */
+const LK_PRO = ["bg","ink","card","font","bgs","gal","sp"]; /* shape and button style stay free */
+const LOOKS = {
+  original:{},
+  classic:{card:"#ffffff",font:"modern",shape:"soft",btn:"solid",bgs:"flat",gal:"grid",sp:"comfortable"},
+  bold:{card:"#ffffff",font:"bold",shape:"square",btn:"solid",bgs:"tint",gal:"grid",sp:"comfortable"},
+  elegant:{card:"#ffffff",font:"elegant",shape:"square",btn:"outline",bgs:"flat",gal:"grid",sp:"airy"},
+  dark:{card:"#1d1a21",font:"modern",shape:"soft",btn:"solid",bgs:"gradient",gal:"masonry",sp:"comfortable"},
+  gallery:{card:"#fafafa",font:"editorial",shape:"soft",btn:"tint",bgs:"flat",gal:"collage",sp:"airy"},
+  soft:{card:"#ffffff",font:"friendly",shape:"pill",btn:"solid",bgs:"dots",gal:"grid",sp:"comfortable"}
+};
+const SYSF = "system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif";
+const FONTS = {
+  sys:{n:["Sistema (rápida)","System (fast)"],hf:SYSF,bf:SYSF,q:""},
+  modern:{n:["Moderna","Modern"],hf:"'Manrope',"+SYSF,bf:"'Inter',"+SYSF,q:"family=Inter:wght@400;500;600&family=Manrope:wght@600;800"},
+  editorial:{n:["Editorial","Editorial"],hf:"'Fraunces',Georgia,serif",bf:"'Nunito Sans',"+SYSF,q:"family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Nunito+Sans:wght@400;600"},
+  elegant:{n:["Elegante","Elegant"],hf:"'Cormorant Garamond',Georgia,serif",bf:"'Nunito',"+SYSF,q:"family=Cormorant+Garamond:wght@500;600;700&family=Nunito:wght@400;700"},
+  friendly:{n:["Amable","Friendly"],hf:"'Fredoka',"+SYSF,bf:"'Nunito',"+SYSF,q:"family=Fredoka:wght@500;600;700&family=Nunito:wght@400;700"},
+  bold:{n:["Impacto","Bold"],hf:"'Anton',Impact,'Arial Narrow',sans-serif",bf:"'Space Grotesk',"+SYSF,q:"family=Anton&family=Space+Grotesk:wght@400;500;700",hw:400},
+  classic:{n:["Serif clásica","Classic serif"],hf:"'Playfair Display',Georgia,serif",bf:"'Lora',Georgia,serif",q:"family=Playfair+Display:wght@600;800&family=Lora:wght@400;600"}
+};
+const LOOKMAP = {
+  generic:{body:1,cards:".rv",btn:"a.b",imgs:".hero img,.g img",gal:".g",sp:null},
+  language:{body:1,vars:{ink:["--ink"]},cards:".card,.panel",btn:".btn",imgs:".hero img,.frame img",gal:null,sp:".wrap"},
+  food:{cards:".bl",btn:".go",imgs:".bl>img,.pics img",gal:".pics",sp:null},
+  beauty:{cards:".card",btn:".btn",imgs:".pics img",gal:".pics",sp:"section"},
+  health:{cards:".card",btn:".btn",imgs:"img.p,img.sq,.hero img",gal:null,sp:"section"},
+  fitness:{cards:".card",btn:".btn,.cta,.wa",imgs:".heroimg img,.split img,.gal img,.gal2 img",gal:".gal,.gal2",sp:"section"},
+  florist:{cards:".card",btn:".btn",imgs:".gal img",gal:".gal",sp:"section"},
+  shop:{cards:".cd,.rv",btn:".btn",imgs:".ar,.pf",gal:null,sp:"section"},
+  pro:{cards:".card,.pc",btn:".btn,.fab",imgs:".about img,.card img",gal:".grid:has(>img)",sp:"section"},
+  stay:{cards:".fc,.tk,.day",btn:".btn",imgs:".ph img,.st img",gal:null,sp:null},
+  catering:{vars:{bg:["--bg"],ink:["--bone"],card:["--steel"]},cards:".card",btn:".btn",imgs:".gallery img,.ph img,.hero>img",gal:".gallery",sp:"section"},
+  yoga:{vars:{bg:["--crema"],ink:["--ink"]},cards:".card,.box,.ticket,.story",btn:".btn,.cta,.wa",imgs:".gal img,.about-img,.hero-photo img",gal:".gal",sp:"section"},
+  groomer:{vars:{bg:["--cream"],ink:["--brown"],card:["--paper"]},cards:".card,.sheet,.review,.svc",btn:".btn",imgs:".gal img,.hpic img,.card img",gal:".gal",sp:null}
+};
+const lookKey = bt => !bt ? "generic" : LOOKMAP[bt.k] ? bt.k : LOOKMAP[bt.base] ? bt.base : "generic";
+const curKey = () => lookKey(TYPES[$("btype").value] || null);
+const curTpl = () => { const t = $("tpl").value; return CSS[t] && (isPro() || FREE_TPLS.includes(t)) ? t : "original"; };
+function lookRaw() { try { const o = JSON.parse($("lookx").value || "{}"); return o && typeof o === "object" ? o : {}; } catch { return {}; } }
+function lookEff(tpl) {
+  const base = tpl !== "original" && TPLS[tpl] ? {bg: TPLS[tpl].bg, ink: TPLS[tpl].ink} : {}, e = {...base, ...(LOOKS[tpl] || {})}, ov = lookRaw(), pro = isPro(), got = {};
+  for (const k of Object.keys(ov)) if (ov[k] && (pro || !LK_PRO.includes(k))) { e[k] = ov[k]; got[k] = 1; }
+  if ((got.bg || got.ink) && !got.card) e.card = null; /* the card colour follows a colour you picked */
+  return e;
+}
+const lookP = tpl => { const e = lookEff(tpl), b = TPLS.classic; return {bg: e.bg || b.bg, ink: e.ink || b.ink}; };
+function lookCSS(key, c, fg, tpl, live) {
+  const e = lookEff(tpl), M = LOOKMAP[key] || LOOKMAP.generic, o = [], B = e.bg || TPLS.classic.bg, K = e.ink || TPLS.classic.ink;
+  const s = (sel, css) => { if (sel && css) o.push(sel + "{" + css + "}"); };
+  const each = (sel, suf) => String(sel).split(",").map(x => x.trim() + suf).join(",");
+  /* colours of models with their own palette */
+  if (M.vars) { const v = []; for (const [k, val] of [["bg", e.bg], ["ink", e.ink], ["card", e.card]]) if (val && M.vars[k]) M.vars[k].forEach(n => v.push(n + ":" + val)); if (v.length) o.push(":root{" + v.join(";") + "}"); }
+  if (M.body) s("body", (e.bg ? "background:" + e.bg + "!important;" : "") + (e.ink ? "color:" + e.ink + "!important" : ""));
+  if (e.card && !(M.vars && M.vars.card)) s(M.cards, "background:" + e.card + "!important");
+  /* typeface */
+  const F = FONTS[e.font]; let link = "";
+  if (F) {
+    s("body,button,input,select,textarea", "font-family:" + F.bf + "!important");
+    s("h1,h2,h3,h4", "font-family:" + F.hf + "!important" + (F.hw ? ";font-weight:" + F.hw + "!important" : ""));
+    if (F.q) link = '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?' + F.q + '&display=swap">';
+  }
+  /* page background */
+  const bs = e.bgs;
+  if (bs === "tint") s("body", "background:color-mix(in srgb," + c + " 9%," + B + ")!important");
+  else if (bs === "gradient") s("body", "background:linear-gradient(165deg,color-mix(in srgb," + c + " 20%," + B + ")," + B + " 62%) fixed!important");
+  else if (bs === "dots") s("body", "background:radial-gradient(color-mix(in srgb," + K + " 15%,transparent) 1.3px,transparent 1.7px) 0 0/22px 22px," + B + "!important");
+  else if (bs === "photo" && photos[0]) { o.push("html{background:" + B + "}"); s("body", "background:transparent!important;position:relative;z-index:0"); o.push('body::before{content:"";position:fixed;inset:-30px;z-index:-1;background:url("' + (live ? "photo0.jpg" : photos[0]) + '") center/cover;filter:blur(30px) saturate(1.25);opacity:.4;pointer-events:none}'); }
+  /* shapes: square / soft / pill (buttons, cards, photos) */
+  const SH = {square:[0,0,0], soft:[16,12,14], pill:[28,999,28]}[e.shape];
+  if (SH) { s(M.cards, "border-radius:" + SH[0] + "px!important"); s(M.btn, "border-radius:" + SH[1] + "px!important"); s(M.imgs, "border-radius:" + SH[2] + "px!important;overflow:hidden"); }
+  /* button style */
+  const bc = M.btn && M.btn.split(",").filter(x => !/\.wa\b|\.fab\b/.test(x)).join(",");
+  if (e.btn === "solid") s(bc, "background:" + c + "!important;color:" + fg + "!important;border:2px solid " + c + "!important");
+  else if (e.btn === "outline") s(bc, "background:transparent!important;color:" + c + "!important;border:2px solid " + c + "!important;box-shadow:none!important");
+  else if (e.btn === "tint") s(bc, "background:color-mix(in srgb," + c + " 16%,transparent)!important;color:color-mix(in srgb," + c + " 78%," + K + ")!important;border:2px solid transparent!important;box-shadow:none!important");
+  /* gallery layout */
+  const G = M.gal;
+  if (G && e.gal) {
+    const gi = each(G, " img"), gc = each(G, ">*"), im = "width:100%!important;object-fit:cover!important;max-height:none!important;";
+    if (e.gal === "grid") { s(G, "display:grid!important;columns:auto!important;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr))!important;gap:14px!important"); s(gc, "grid-column:auto!important;grid-row:auto!important;margin:0!important"); s(gi, im + "height:auto!important;aspect-ratio:4/3!important"); }
+    if (e.gal === "masonry") { s(G, "display:block!important;columns:2 170px!important;column-gap:14px!important"); s(gc, "break-inside:avoid;margin:0 0 14px!important;display:block!important"); s(gi, im + "height:auto!important;aspect-ratio:auto!important"); }
+    if (e.gal === "carousel") { s(G, "display:flex!important;columns:auto!important;overflow-x:auto!important;scroll-snap-type:x mandatory;gap:12px!important;padding-bottom:8px"); s(gc, "flex:0 0 min(78%,320px)!important;scroll-snap-align:center;margin:0!important"); s(gi, im + "height:260px!important;aspect-ratio:auto!important"); s(each(G, " figcaption"), "display:none"); }
+    if (e.gal === "collage") {
+      s(G, "display:grid!important;columns:auto!important;grid-template-columns:repeat(3,1fr)!important;grid-auto-rows:150px!important;gap:10px!important"); s(gc, "margin:0!important;min-height:0"); s(each(G, ">*:first-child"), "grid-column:span 2!important;grid-row:span 2!important");
+      s(gi, im + "height:100%!important;aspect-ratio:auto!important"); s(each(G, " figcaption"), "display:none");
+      o.push("@media(max-width:520px){" + G + "{grid-template-columns:repeat(2,1fr)!important}" + each(G, ">*:first-child") + "{grid-column:span 2!important;grid-row:span 1!important}}");
+    }
+  }
+  /* spacing: only top and bottom, so the side margins of a model are never touched */
+  const SP = {compact:"clamp(28px,4vw,40px)", comfortable:"clamp(48px,7vw,72px)", airy:"clamp(72px,10vw,112px)"}[e.sp];
+  if (M.sp && SP) s(M.sp, "padding-top:" + SP + "!important;padding-bottom:" + SP + "!important");
+  return o.length || link ? link + '<style id="look">' + o.join("\n") + "</style>" : "";
+}
 const lum = h => { const n = parseInt(h.slice(1),16), f = v => { v /= 255; return v <= .03928 ? v/12.92 : ((v+.055)/1.055)**2.4; };
   return .2126*f(n>>16) + .7152*f(n>>8&255) + .0722*f(n&255); };
 const tint = (c,p) => `background:#f6f0f2;background:color-mix(in srgb,${c} ${p}%,#fff)`;
@@ -229,6 +348,7 @@ soft:(c,fg)=>`body{${tint(c,14)};color:#201b1d}main{text-align:center}.hero,ul,.
 .hero img{aspect-ratio:1;border-radius:20px}h1{font-size:2rem;margin:18px 0 6px;color:${c}}ul{padding:6px 20px}li{border-bottom:1px solid #0001}li:last-child{border:0}
 a.b{border-radius:99px;background:${c};color:${fg};box-shadow:0 8px 20px ${c}55}.cta{padding:6px 16px}.g img{border-radius:20px}`
 };
+CSS.original = CSS.classic;
 /* ===== Business types: detection + design and content per type. No type = the generic page. ===== */
 const BASES = {
 food:{k:"food",color:"#b5451b",ld:"Restaurant",lay:"menu",label:["Restaurante, café o bar","Restaurant, café or bar"],cta:["Reservar mesa","Book a table"],msg:["Hola, quisiera reservar una mesa.","Hi, I'd like to book a table."],svcH:["Carta","Menu"],hrsH:["Horario","Opening hours"],ph:["Menú del día - 14 €","Daily menu - 14 €"]},
@@ -357,7 +477,7 @@ function drawTypes() {
   $("services").placeholder = TYPES[v] ? TYPES[v].ph[es?0:1] : tr("svcph");
 }
 function applyTypeColor() { if (!colorTouched) { const b = TYPES[$("btype").value]; $("color").value = b ? b.color : "#1a73e8"; markTpl(); } }
-function typeChanged() { drawTypes(); applyTypeColor(); preview(); }
+function typeChanged() { drawTypes(); applyTypeColor(); if (typeof syncLook === "function") syncLook(); preview(); }
 function autoType(types, text) { if (typeManual) return; const t = detectType(types, text); if (t && t !== $("btype").value) { $("btype").value = t; typeChanged(); } }
 $("btype").addEventListener("change", () => { typeManual = !!$("btype").value; typeChanged(); });
 $("name").addEventListener("change", () => autoType([], $("name").value));
@@ -511,7 +631,7 @@ const n=document.getElementById('learnName');if(n)n.addEventListener('input',()=
 
 function cafePage(o) {
   const {es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp, ig, fb, web} = o;
-  const T = (a, b) => es ? a : b, P = TPLS[tpl];
+  const T = (a, b) => es ? a : b, P = lookP(tpl);
   const lines = id => $(id).value.split("\n").map(x => x.trim()).filter(Boolean);
   const svc = lines("services").map(x => { const m = x.match(/^(.+?)\s+[-–\u2014]\s+([^-–\u2014]*\d[^-–\u2014]*)$/); return m ? [m[1], m[2]] : [x, ""]; });
   const hrs = lines("hours"), revs = lines("reviews"), addr = $("addr").value.trim(), bio = $("bio").value.trim(), rate = $("rating").value.trim();
@@ -635,7 +755,7 @@ ${live ? 'if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.j
 /* ===== Beauty, hair or aesthetics: lash-studio design (from lash.html), filled with the form's fields, colour and template ===== */
 function beautyPage(o) {
   const {es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp, ig, fb, web} = o;
-  const T = (a, b) => es ? a : b, P = TPLS[tpl], dark = lum(P.bg) < .2, bt = curBT("beauty");
+  const T = (a, b) => es ? a : b, P = lookP(tpl), dark = lum(P.bg) < .2, bt = curBT("beauty");
   const lines = id => $(id).value.split("\n").map(x => x.trim()).filter(Boolean);
   const svc = lines("services").map(x => { const m = x.match(/^(.+?)\s+[-–\u2014]\s+([^-–\u2014]*\d[^-–\u2014]*)$/); return m ? [m[1], m[2]] : [x, ""]; });
   const hrs = lines("hours"), addr = $("addr").value.trim(), bio = $("bio").value.trim(), rate = $("rating").value.trim();
@@ -732,7 +852,7 @@ ${live ? 'if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.j
 /* ===== Health, clinic or wellness: physio-clinic design (from fisio.html), filled with the form's fields, colour and template ===== */
 function healthPage(o) {
   const {es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp, ig, fb, web} = o;
-  const T = (a, b) => es ? a : b, P = TPLS[tpl], dark = lum(P.bg) < .2, bt = curBT("health");
+  const T = (a, b) => es ? a : b, P = lookP(tpl), dark = lum(P.bg) < .2, bt = curBT("health");
   const lines = id => $(id).value.split("\n").map(x => x.trim()).filter(Boolean);
   const svc = lines("services").map(x => { const m = x.match(/^(.+?)\s+[-–\u2014]\s+([^-–\u2014]*\d[^-–\u2014]*)$/); return m ? [m[1], m[2]] : [x, ""]; });
   const hrs = lines("hours"), addr = $("addr").value.trim(), bio = $("bio").value.trim(), rate = $("rating").value.trim();
@@ -825,7 +945,7 @@ ${live ? 'if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.j
 /* ===== Sport, gym or training: pilates-studio design (from pilates.html), filled with the form's fields, colour and template ===== */
 function fitnessPage(o) {
   const {es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp, ig, fb, web} = o;
-  const T = (a, b) => es ? a : b, P = TPLS[tpl], dark = lum(P.bg) < .2, bt = curBT("fitness");
+  const T = (a, b) => es ? a : b, P = lookP(tpl), dark = lum(P.bg) < .2, bt = curBT("fitness");
   const lines = id => $(id).value.split("\n").map(x => x.trim()).filter(Boolean);
   const svc = lines("services").map(x => { const m = x.match(/^(.+?)\s+[-–\u2014]\s+([^-–\u2014]*\d[^-–\u2014]*)$/); return m ? [m[1], m[2]] : [x, ""]; });
   const hrs = lines("hours"), addr = $("addr").value.trim(), bio = $("bio").value.trim(), rate = $("rating").value.trim();
@@ -940,7 +1060,7 @@ ${live ? '<script>if("serviceWorker" in navigator)navigator.serviceWorker.regist
 /* ===== Florist: bouquet-builder design (from florists.html), filled with the form's fields, colour and template ===== */
 function floristPage(o) {
   const {es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp, ig, fb, web} = o;
-  const T = (a, b) => es ? a : b, P = TPLS[tpl], dark = lum(P.bg) < .2, bt = TYPES.florist;
+  const T = (a, b) => es ? a : b, P = lookP(tpl), dark = lum(P.bg) < .2, bt = TYPES.florist;
   const lines = id => $(id).value.split("\n").map(x => x.trim()).filter(Boolean);
   const svc = lines("services").map(x => { const m = x.match(/^(.+?)\s+[-–\u2014]\s+([^-–\u2014]*\d[^-–\u2014]*)$/); return m ? [m[1], m[2]] : [x, ""]; });
   const hrs = lines("hours"), addr = $("addr").value.trim(), bio = $("bio").value.trim(), rate = $("rating").value.trim();
@@ -1090,7 +1210,7 @@ ${flo}
 /* ===== Shop or store: boutique design (from shop.html), filled with the form's fields, colour and template ===== */
 function shopPage(o) {
   const {es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp, ig, fb, web} = o;
-  const T = (a, b) => es ? a : b, P = TPLS[tpl], dark = lum(P.bg) < .2, bt = curBT("shop");
+  const T = (a, b) => es ? a : b, P = lookP(tpl), dark = lum(P.bg) < .2, bt = curBT("shop");
   const lines = id => $(id).value.split("\n").map(x => x.trim()).filter(Boolean);
   const svc = lines("services").map(x => { const m = x.match(/^(.+?)\s+[-–\u2014]\s+([^-–\u2014]*\d[^-–\u2014]*)$/); return m ? [m[1], m[2]] : [x, ""]; });
   const hrs = lines("hours"), addr = $("addr").value.trim(), bio = $("bio").value.trim(), rate = $("rating").value.trim();
@@ -1166,7 +1286,7 @@ ${live ? '<script>if("serviceWorker" in navigator)navigator.serviceWorker.regist
 /* ===== Professional services or trades: wellness-coach design (from wellness.html), filled with the form's fields, colour and template ===== */
 function proPage(o) {
   const {es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp, ig, fb, web} = o;
-  const T = (a, b) => es ? a : b, P = TPLS[tpl], dark = lum(P.bg) < .2, bt = curBT("pro");
+  const T = (a, b) => es ? a : b, P = lookP(tpl), dark = lum(P.bg) < .2, bt = curBT("pro");
   const lines = id => $(id).value.split("\n").map(x => x.trim()).filter(Boolean);
   const svc = lines("services").map(x => { const m = x.match(/^(.+?)\s+[-–\u2014]\s+([^-–\u2014]*\d[^-–\u2014]*)$/); return m ? [m[1], m[2]] : [x, ""]; });
   const hrs = lines("hours"), addr = $("addr").value.trim(), bio = $("bio").value.trim(), rate = $("rating").value.trim();
@@ -1250,7 +1370,7 @@ ${script}
 /* ===== Hotel or lodging: country-notebook design (from rental.html), filled with the form's fields, colour and template ===== */
 function stayPage(o) {
   const {es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp, ig, fb, web} = o;
-  const T = (a, b) => es ? a : b, P = TPLS[tpl], bt = curBT("stay"), x = es ? 0 : 1;
+  const T = (a, b) => es ? a : b, P = lookP(tpl), bt = curBT("stay"), x = es ? 0 : 1;
   const lines = id => $(id).value.split("\n").map(v => v.trim()).filter(Boolean);
   const svc = lines("services").map(v => { const m = v.match(/^(.+?)\s+[-–\u2014]\s+([^-–\u2014]*\d[^-–\u2014]*)$/); return m ? [m[1], m[2]] : [v, ""]; });
   const rooms = svc.filter(s => s[1]), amen = svc.filter(s => !s[1]).map(s => s[0]);
@@ -1549,7 +1669,7 @@ function groomerPage(o) {
 function pageRaw(live) {
   const v = id => esc($(id).value.trim()), es = $("lang").value === "es";
   const c = $("color").value, wa = $("wa").value.replace(/\D/g,""), fg = lum(c) > .45 ? "#111" : "#fff";
-  const tpl = CSS[$("tpl").value] && (isPro() || FREE_TPLS.includes($("tpl").value)) ? $("tpl").value : "classic";
+  const tpl = CSS[$("tpl").value] && (isPro() || FREE_TPLS.includes($("tpl").value)) ? $("tpl").value : "original";
   const tel = $("tel").value.replace(/[^\d+]/g,""), rate = v("rating"), mp = $("maps").value.trim() || (isUrl(gq()) && /google|goo\.gl|g\.page/.test(gq()) ? gq() : $("addr").value.trim() ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent($("addr").value) : "");
   const hrs = $("hours").value.split("\n").filter(x => x.trim()).map(x => `<li>${esc(x)}</li>`).join(""), revs = $("reviews").value.split("\n").filter(x => x.trim()).map(x => `<blockquote class="rv">${esc(x)}</blockquote>`).join("");
   const list = $("services").value.split("\n").filter(x => x.trim()).map(x => `<li>${esc(x)}</li>`).join("");
@@ -1660,7 +1780,7 @@ if ("serviceWorker" in navigator) addEventListener("load", function () { navigat
 /* Every template goes through here, so all designs get the bar; only the published page, never the preview */
 function page(live) {
   let html = pageRaw(live), h = html.indexOf("</head>");
-  if (h >= 0) html = html.slice(0, h) + NOCROP + html.slice(h);
+  if (h >= 0) { const c0 = $("color").value; html = html.slice(0, h) + lookCSS(curKey(), c0, lum(c0) > .45 ? "#111" : "#fff", curTpl(), live) + NOCROP + html.slice(h); }
   if (!live) return html;
   if (!$("pwa").checked) return html.replace(/<link rel="manifest"[^>]*>/g, "").replace(/if\("serviceWorker" in navigator\)navigator\.serviceWorker\.register\("sw\.js"\);?/g, "");
   /* some designs have no manifest link of their own: without it the browser never offers the install */
@@ -1672,11 +1792,42 @@ function page(live) {
 function markTpl() {
   document.querySelectorAll(".tp").forEach(b => b.classList.toggle("on", b.dataset.t === $("tpl").value));
   $("tpls").style.setProperty("--acc", $("color").value);
+  if (typeof syncLook === "function" && $("lk_font")) syncLook();
 }
 const drawTpls = () => $("tpls").innerHTML = Object.entries(TPLS).map(([k,t]) =>
   `<button type="button" class="tp${FREE_TPLS.includes(k) ? "" : " lock"}" data-t="${k}"><i style="background:${t.bg};--ink:${t.ink}"><b></b><u></u></i>${L()==="es" ? TPLES[k] : t.n}</button>`).join("");
 drawTpls();
-$("tpls").onclick = e => { const b = e.target.closest(".tp"); if (b) { if (!isPro() && !FREE_TPLS.includes(b.dataset.t)) return needPro("tpl"); $("tpl").value = b.dataset.t; markTpl(); preview(); } };
+
+/* ----- Look controls ----- */
+const LKO = {
+  font:[["sys"],["modern"],["editorial"],["elegant"],["friendly"],["bold"],["classic"]],
+  bgs:[["flat","Plano","Flat"],["tint","Tinte suave","Soft tint"],["gradient","Degradado","Gradient"],["dots","Puntos","Dots"],["photo","Foto desenfocada","Blurred photo"]],
+  shape:[["square","Rectas","Square"],["soft","Suaves","Soft"],["pill","Redondas (píldora)","Round (pill)"]],
+  btn:[["solid","Rellenos","Solid"],["outline","Con borde","Outline"],["tint","Tintados","Tinted"]],
+  gal:[["grid","Cuadrícula","Grid"],["masonry","Mosaico","Masonry"],["carousel","Carrusel","Carousel"],["collage","Collage","Collage"]],
+  sp:[["compact","Compacto","Compact"],["comfortable","Cómodo","Comfortable"],["airy","Aireado","Airy"]]
+};
+function lookSet(k, v) { const o = lookRaw(); if (v) o[k] = v; else delete o[k]; $("lookx").value = JSON.stringify(o); }
+function syncLook() {
+  const es = L() === "es", e = lookEff(curTpl()), ov = lookRaw(), M = LOOKMAP[curKey()] || LOOKMAP.generic;
+  for (const k of ["font","bgs","shape","btn","gal","sp"]) {
+    const sel = $("lk_" + k), cur = ov[k] || ""; if (!sel) continue;
+    sel.innerHTML = `<option value="">${es ? "Automático (según el estilo)" : "Automatic (from the look)"}</option>` + LKO[k].map(([v, a, b]) => `<option value="${v}">${k === "font" ? FONTS[v].n[es ? 0 : 1] : (es ? a : b)}</option>`).join("");
+    sel.value = cur;
+  }
+  for (const k of ["bg","ink","card"]) $("lk_" + k).value = ov[k] || e[k] || (k === "bg" ? TPLS.classic.bg : k === "ink" ? TPLS.classic.ink : "#ffffff");
+  $("lkrow_gal").hidden = !M.gal; $("lkrow_sp").hidden = !M.sp;
+}
+document.querySelectorAll("#lkbox select").forEach(sel => sel.addEventListener("change", () => {
+  const k = sel.id.slice(3); if (sel.value && LK_PRO.includes(k) && !isPro()) { sel.value = ""; return needPro("tpl"); }
+  lookSet(k, sel.value); preview();
+}));
+document.querySelectorAll("#lkbox input[type=color]").forEach(inp => inp.addEventListener("input", () => {
+  const k = inp.id.slice(3); if (!isPro()) { syncLook(); return needPro("tpl"); }
+  lookSet(k, inp.value); preview();
+}));
+document.querySelectorAll("#lkbox .lkr").forEach(b => b.addEventListener("click", () => { lookSet(b.dataset.r, ""); syncLook(); preview(); }));
+$("tpls").onclick = e => { const b = e.target.closest(".tp"); if (b) { if (!isPro() && !FREE_TPLS.includes(b.dataset.t)) return needPro("tpl"); $("tpl").value = b.dataset.t; $("lookx").value = "{}"; markTpl(); preview(); } };
 $("color").addEventListener("input", () => { markTpl(); preview(); });
 /* a fresh iframe every time, so the preview can never keep showing an old page; keeps the scroll position */
 function drawView(html, force) {
@@ -2319,7 +2470,7 @@ const GU = {nState:"gu_nstate", nToken:"gu_ntoken", vState:"gu_vstate", vToken:"
 const hostedAt = () => location.origin + location.pathname.replace(/index\.html$/, "");
 const onNetlifyUrl = () => hostedAt().replace(/\/$/, "") === NL_REDIRECT;
 const onVercelUrl = () => hostedAt().replace(/\/?$/, "/") === VC_REDIRECT;
-const GU_FIELDS = ["name","bio","services","hours","gsrc","tel","wa","addr","maps","rating","reviews","color","lang","address","tpl","btype","web","ig","fb"];
+const GU_FIELDS = ["name","bio","services","hours","gsrc","tel","wa","addr","maps","rating","reviews","color","lang","address","tpl","btype","web","ig","fb","lookx"];
 const saveDraft = () => store("sessionStorage", GU.draft, JSON.stringify({v: GU_FIELDS.map(f => $(f).value), photos, pwa: $("pwa").checked, logo})); /* null when the browser refuses (too big) */
 function restoreDraft() {
   try {
@@ -2472,7 +2623,7 @@ en:{share:"Turn your Google listing into a website with Gitup:",label:"Share on 
 <details><summary>Business types</summary><p>Gitup tries to detect yours, and you can change it in <b>Business type</b>: 29 types in 14 groups, from cafés, bakeries and hair salons to clinics, yoga studios, lawyers, plumbers, rural stays and private chefs & catering. Each has its own style, colour, section titles and WhatsApp button, such as <b>Book a table</b> or <b>Get a quote</b>, with the message already written.</p><p>Write services one per line. Add the price after a spaced dash: <b>Daily menu - 14 €</b>.</p></details>
 <details><summary>What does your website include?</summary><ul><li>Buttons for WhatsApp, calls and directions, when you give those details.</li><li>Services, opening hours, photos and reviews.</li><li>It can be installed on a phone like an app.</li><li>Once published, it has the tags search engines read and a preview image for shared links.</li></ul></details>
 <details><summary>Changing or updating your site</summary><p>Edit the fields and press <b>Publish to my GitHub</b> again, from the same <b>Page address</b>, to update the same repository. Gitup only uploads the files that changed, and GitHub Pages takes a moment to show the new version.</p><p>If your account already has a repository with that name that Gitup did not publish for this business, you are asked before its website files are replaced.</p><p>To use your own domain, open the repository on GitHub, then <b>Settings → Pages</b>.</p></details>
-<details><summary>Free and Pro</summary><p><b>Free:</b> Classic and Soft templates and 3 photos. <b>Pro</b>: all templates, 8 photos and <b>Fill from Google</b>.</p><p>Tap <b>⭐ Pro</b> to get it or to enter your unlock code. The unlock is saved in this browser only, so enter the code again on another device.</p></details>
+<details><summary>Free and Pro</summary><p><b>Free:</b> Original, Classic and Soft looks, shapes, button styles and 3 photos. <b>Pro</b>: all looks and fine-tuning, 8 photos and <b>Fill from Google</b>.</p><p>Tap <b>⭐ Pro</b> to get it or to enter your unlock code. The unlock is saved in this browser only, so enter the code again on another device.</p></details>
 <details><summary>Prefer to upload it yourself? Download the ZIP</summary><ol><li>Tap <b>Download ZIP</b> and unzip it.</li><li>On GitHub, create a public repository and use <b>Add file → Upload files</b> to upload everything in the folder.</li><li>In the repository, open <b>Settings → Pages</b>, choose the <b>main</b> branch and the <b>/ (root)</b> folder, and save.</li></ol><p>You can also upload the files to any other web host.</p></details>`},
 es:{share:"Convierte tu ficha de Google en una web con Gitup:",label:"Compartir por WhatsApp",help:"Ayuda",close:"Entendido",html:`<h2 id="helpTitle">¿Qué es Gitup?</h2>
 <p>Gitup convierte tu ficha de Google Business en una web de una página y en una app instalable, sin programar, y la publica gratis en <b>tu propia cuenta de GitHub</b> con GitHub Pages.</p>
@@ -2483,7 +2634,7 @@ es:{share:"Convierte tu ficha de Google en una web con Gitup:",label:"Compartir 
 <details><summary>Tipos de negocio</summary><p>Gitup intenta detectar el tuyo y puedes cambiarlo en <b>Tipo de negocio</b>: 29 tipos en 14 grupos, desde cafeterías, panaderías y peluquerías hasta clínicas, yoga, abogados, fontaneros, alojamientos rurales y chefs privados y catering. Cada uno tiene su estilo, color, títulos y botón de WhatsApp, como <b>Reservar mesa</b> o <b>Pedir presupuesto</b>, con el mensaje ya escrito.</p><p>Escribe un servicio por línea. Añade el precio tras un guion entre espacios: <b>Menú del día - 14 €</b>.</p></details>
 <details><summary>¿Qué incluye tu web?</summary><ul><li>Botones de WhatsApp, llamada y cómo llegar, si das esos datos.</li><li>Servicios, horario, fotos y opiniones.</li><li>Se puede instalar en el móvil como una app.</li><li>Al publicarla, lleva las etiquetas que leen los buscadores y una imagen de vista previa para los enlaces compartidos.</li></ul></details>
 <details><summary>Cambiar o actualizar tu web</summary><p>Edita los campos y vuelve a pulsar <b>Publicar en mi GitHub</b>, con la misma <b>Dirección de tu página</b>, para actualizar el mismo repositorio. Gitup solo sube los archivos que han cambiado y GitHub Pages tarda un momento en mostrar la nueva versión.</p><p>Si tu cuenta ya tiene un repositorio con ese nombre que Gitup no publicó para este negocio, se te pregunta antes de reemplazar los archivos de su web.</p><p>Para usar tu propio dominio, abre el repositorio en GitHub y ve a <b>Settings → Pages</b>.</p></details>
-<details><summary>Gratis y Pro</summary><p><b>Gratis:</b> plantillas Clásica y Suave y 3 fotos. <b>Pro</b>: todas las plantillas, 8 fotos y <b>Rellenar desde Google</b>.</p><p>Toca <b>⭐ Pro</b> para conseguirlo o escribir tu código. El desbloqueo se guarda solo en este navegador, así que vuelve a escribir el código en otro dispositivo.</p></details>
+<details><summary>Gratis y Pro</summary><p><b>Gratis:</b> estilos Original, Clásica y Suave, formas, botones y 3 fotos. <b>Pro</b>: todos los estilos y ajustes, 8 fotos y <b>Rellenar desde Google</b>.</p><p>Toca <b>⭐ Pro</b> para conseguirlo o escribir tu código. El desbloqueo se guarda solo en este navegador, así que vuelve a escribir el código en otro dispositivo.</p></details>
 <details><summary>¿Prefieres subirla tú? Descarga el ZIP</summary><ol><li>Toca <b>Descargar ZIP</b> y descomprímelo.</li><li>En GitHub, crea un repositorio público y usa <b>Add file → Upload files</b> para subir todo el contenido de la carpeta.</li><li>En el repositorio, abre <b>Settings → Pages</b>, elige la rama <b>main</b> y la carpeta <b>/ (root)</b>, y guarda.</li></ol><p>También puedes subir los archivos a cualquier otro alojamiento web.</p></details>`}};
 /* open WhatsApp as directly as each device allows: no "continue to chat" page on the way */
 function shareLink() {
@@ -2514,26 +2665,26 @@ en:`<svg viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice" aria-hidden="t
 const UI = {
 en:{uzTitle:"Already have a website? Drop it here",uzSub:"One HTML file, a folder, a ZIP or a full PWA. You get a live preview and can publish it to GitHub, Netlify or Vercel.",uzFiles:"Choose files or ZIP",uzFolder:"Choose a folder",uzRemove:"Remove and use the generator",uzPage:"Page to preview",uzReading:"Reading your files…",uzErr:"Could not read those files.",uzMany:"Too many files (limit 1,500).",uzBig:"Too large (limit 90 MB).",uzNoIndex:"No index.html found. Put an index.html at the top level, or upload a single HTML file.",uzDone:"Site loaded. Check the preview, then publish.",uzCount:(n,z)=>`${n} files · ${z}`,uzManifest:"Manifest",uzSw:"Service worker",uzRenamed:f=>`Your only page, ${f}, was renamed to index.html so the site opens.`,uzPwaHalf:"To be installable as an app (PWA) a site needs both a manifest and a service worker.",uzRoot:n=>`${n} link(s) start with "/". They work on Netlify, Vercel or a username.github.io repository, but break on a GitHub project address (username.github.io/name). Use relative links such as css/style.css.`,uzSandbox:"The preview runs in a protected frame: storage, logins and files loaded by scripts (fetch) may differ until the site is published.",
 pwa:"Installable app (PWA)",pwaNote:"Visitors can add your page to their home screen and open it offline.",logoLabel:"Logo for the app icon (optional)",logoBtn:"Upload logo",remove:"Remove",logoNote:"Used as the home-screen icon of your installable app. Without a logo, Gitup uses your first photo, or the first letter of your name on your accent colour.",credit:'© 2026 · Made by <a href="https://easylandx.github.io" target="_blank" rel="noopener">easylandx</a>',goproT:"See what Gitup Pro unlocks",activeT:"Your Pro features are unlocked on this device",upTitle:"⭐ Gitup Pro",upClose:"Close",upIntro:"Pro unlocks:",
-upList:"<li><b>All 6 templates</b> (Classic and Soft are free).</li><li><b>Up to 8 photos</b> (3 are free).</li><li><b>Fill from Google</b>: import name, hours, phone, reviews and photos in one tap.</li>",
+upList:"<li><b>All 7 looks</b> (Original, Classic and Soft are free) <b>and the fine-tuning controls</b>: colours, typeface, background, gallery and spacing.</li><li><b>Up to 8 photos</b> (3 are free).</li><li><b>Fill from Google</b>: import name, hours, phone, reviews and photos in one tap.</li>",
 upBuy:"Get Gitup Pro",upHave:"Already have an unlock code?",upGo:"Activate",upPh:"CODE",upNote:"Your unlock is saved in this browser only, so on another browser or device enter your code again.",
-f_tpl:"The Bold, Elegant, Dark and Gallery templates are Pro features.",f_photos:"Using more than 3 photos is a Pro feature.",f_fill:"Fill from Google is a Pro feature.",
+f_tpl:"The Bold, Elegant, Dark and Gallery looks and most fine-tuning controls (colours, typeface, background, gallery, spacing) are Pro features.",f_photos:"Using more than 3 photos is a Pro feature.",f_fill:"Fill from Google is a Pro feature.",
 upBad:"That code is not valid. Check it and try again.",upSave:"Could not save the unlock in this browser. Allow storage and try again.",unlocked:"Pro unlocked ✓",badUrl:"That unlock code is not valid.",
 tag:"Turn your Google listing into a website and app, on GitHub, Netlify or Vercel",gsearch:"Find my business on Google Maps",web:"Your website (optional)",readweb:"Read my website",refresh:"Update preview",mobile:"📱 Mobile",desktop:"🖥️ Desktop",refreshed:"Preview updated",badlink:"This link or handle is not valid, so it is not shown in the preview.",prevfail:"The preview could not be updated. Check the last field you changed.",ig:"Instagram (optional)",fb:"Facebook (optional)",pickone:"Which one is your business?",noneOf:"None of these",webdone:"Website read. Check the fields.",webfail:"Could not read that website.",webnone:"Type your website address first.",gsrc:"Google Maps link, or business name and city",hours:"Opening hours, one per line",tel:"Phone",maps:"Google Maps link (optional)",rating:"Rating (optional)",reviews:"Reviews to show, one per line (Name: text)",fill:"Fill from Google",fillnote:"Paste the link from Google Maps (Share) or type the name and city. Import only your own business.",name:"Business name",bio:"Description",services:"Services, one per line",svcph:"Menu del día - 14 €",wa:"WhatsApp number with country code",addr:"Address (optional)",files:"Photos (3 free, up to 8 with Pro; the first is the cover)",lang:"Language (app and website)",address:"Page address = GitHub repository name (optional)",pub:"Publish to my GitHub",addrhint:"Leave blank to use your business name. After clicking Publish, the first GitHub Pages build usually takes ~30–60 seconds.",replace:n=>`Your GitHub account already has a repository called "${n}". Replace its website files?`,zip:"Download ZIP",phs:"Publishing help",
 php:`<ol><li>Create a free account at <a href="https://github.com/signup" target="_blank" rel="noopener">github.com/signup</a> (skip this if you already have one).</li><li>Open <a href="https://github.com/settings/tokens?type=beta" target="_blank" rel="noopener">github.com/settings/tokens?type=beta</a> and press <b>Generate new token</b>. Set an expiry, choose <b>All repositories</b>, and give <b>Read and write</b> access to <b>Administration</b>, <b>Contents</b> and <b>Pages</b> (leave <b>Metadata</b> on Read-only). Copy the token.</li><li>Type your username and paste the token above, then press <b>Publish to my GitHub</b>. Gitup creates the public repository in your account, sets up its branch, uploads the files and turns on GitHub Pages. You do not need to create a repository or a branch yourself.</li><li>Your site will be at <b>your-username.github.io/page-address/</b>. The first build usually takes 30–60 seconds.</li></ol><p>No account or token? Press <b>Download ZIP</b> instead.</p>`,
-btype:"Business type",btAuto:"Automatic (generic if not detected)",tplLabel:"Template",color:"Colour",preview:"Preview",switchTo:"Cambiar a español",
+btype:"Business type",btAuto:"Automatic (generic if not detected)",tplLabel:"Look",lkFine:"Fine-tune the look",lkBg:"Background colour",lkInk:"Text colour",lkCard:"Card colour",lkAuto:"Auto",lkFont:"Typeface",lkBgs:"Page background",lkShape:"Shapes",lkBtn:"Buttons",lkGal:"Gallery",lkSp:"Spacing",lkNote:"Pick a look first, then adjust anything. Choosing another look resets these changes.",color:"Colour",preview:"Preview",switchTo:"Cambiar a español",
 badphoto:"One photo could not be read. Try JPG or PNG.",noworker:"Google import is not set up yet: add the Worker address.",nouser:"Paste a Google Maps link or type the business name and city first.",reading:"Reading Google…",
 done:n=>`Done, ${n} photos added. Check every field before publishing.`,fillfail:"Could not find that business. Try the name and city, or find it on Google Maps and paste the link.",zipdone:"ZIP downloaded. Unzip it and upload the files to GitHub or to any web host",ghuser:"Your GitHub username",userhint:"Just your GitHub handle (for example, octocat), not a full GitHub URL or email address.",ghtoken:"GitHub fine-grained token",tokhint:`Create it at <a href="https://github.com/settings/tokens?type=beta" target="_blank" rel="noopener">github.com/settings/tokens?type=beta</a>. Choose <b>All repositories</b> and give it <b>Read and write</b> access to <b>Administration</b>, <b>Contents</b> and <b>Pages</b> (leave <b>Metadata</b> on Read-only). The token stays in this browser and is only sent to GitHub.`,remember:"Remember the token on this device (otherwise it is forgotten when you close the tab)",userph:"your-username",needuser:"Enter your GitHub username first.",needtoken:"Paste your GitHub token first (see the note under the token field).",badtoken:"GitHub did not accept that token. Check that it has not expired and that you copied all of it.",mismatch:n=>`That token belongs to the GitHub user "${n}", not to the username you typed.`,noperm:"GitHub refused the action: the token needs Read and write access to Administration, Contents and Pages, for all repositories.",prep:"Preparing your site…",busy:"Publishing…",live:"Your site is published:",ghrepo:"View the repository on GitHub",ghnote:"The first GitHub Pages build can take about 30–60 seconds. If the page is not there yet, wait a moment and refresh.",building:"Publishing… GitHub Pages is building your site (usually 30–60 seconds).",taken:"That repository name is not available. Try another address.",private:"That repository is private, and GitHub Pages could not be turned on for it. Make it public on GitHub, or use another page address.",npub:"Publish to my Netlify",vpub:"Publish to my Vercel",pubas:"Publish to",addressH:"Page address (optional)",addrhintH:"Leave blank to use your business name. The site is created in your own account and updated when you publish again from the same address.",hosted:"Publishing to Netlify or Vercel only works from the Gitup page:",toobig:"The photos are too big to keep while you sign in. Use fewer or smaller photos, or download the ZIP.",nauth:"The sign-in was cancelled or did not match. Please try again.",makepublic:"Make it public if it is private",manage:"Manage the site on Netlify",vmanage:"Manage the site on Vercel",takenH:"That page address is not available. Try another one.",replaceV:n=>`Your Vercel account already has a project called "${n}". Replace its website files?`,phns:"Publishing to Netlify or Vercel",
 phn:`<ol><li>Press <b>Publish to my Netlify</b> or <b>Publish to my Vercel</b>. You do not need a token: you sign in on the host and allow access.</li><li><b>Netlify:</b> log in (free) and allow access. Gitup creates the site in your account at <b>page-address.netlify.app</b>. New accounts may keep it private: use the link shown after publishing to make it public.</li><li><b>Vercel:</b> sign up or log in, allow access to <b>all projects</b>, and you come back here to publish at <b>page-address.vercel.app</b>. Vercel's free Hobby plan is for non-commercial use only, so a business site needs a paid plan.</li><li>To update the site, change the fields and publish again from the same browser and the same <b>Page address</b>.</li></ol>`,
 perr:"Publishing failed. Please try again."},
 es:{uzTitle:"¿Ya tienes una web? Suéltala aquí",uzSub:"Un archivo HTML, una carpeta, un ZIP o una PWA completa. Verás la vista previa y podrás publicarla en GitHub, Netlify o Vercel.",uzFiles:"Elegir archivos o ZIP",uzFolder:"Elegir una carpeta",uzRemove:"Quitar y volver al generador",uzPage:"Página a previsualizar",uzReading:"Leyendo tus archivos…",uzErr:"No se pudieron leer esos archivos.",uzMany:"Demasiados archivos (máximo 1.500).",uzBig:"Demasiado grande (máximo 90 MB).",uzNoIndex:"No se encontró index.html. Pon un index.html en la raíz o sube un único archivo HTML.",uzDone:"Web cargada. Revisa la vista previa y publica.",uzCount:(n,z)=>`${n} archivos · ${z}`,uzManifest:"Manifest",uzSw:"Service worker",uzRenamed:f=>`Tu única página, ${f}, se renombró a index.html para que la web abra.`,uzPwaHalf:"Para instalarse como app (PWA) una web necesita manifest y service worker.",uzRoot:n=>`${n} enlace(s) empiezan por "/". Funcionan en Netlify, Vercel o un repositorio usuario.github.io, pero fallan en una dirección de proyecto de GitHub (usuario.github.io/nombre). Usa enlaces relativos como css/style.css.`,uzSandbox:"La vista previa se ejecuta en un marco protegido: almacenamiento, accesos y archivos cargados por scripts (fetch) pueden variar hasta publicar.",
 pwa:"App instalable (PWA)",pwaNote:"Tus visitantes pueden añadir la web a su pantalla de inicio y abrirla sin conexión.",logoLabel:"Logo para el icono de la app (opcional)",logoBtn:"Subir logo",remove:"Quitar",logoNote:"Se usa como icono en la pantalla de inicio. Sin logo, Gitup usa tu primera foto o la inicial de tu nombre sobre tu color de acento.",credit:'© 2026 · Creado por <a href="https://easylandx.github.io" target="_blank" rel="noopener">easylandx</a>',goproT:"Mira qué desbloquea Gitup Pro",activeT:"Tus funciones Pro están desbloqueadas en este dispositivo",upTitle:"⭐ Gitup Pro",upClose:"Cerrar",upIntro:"Pro desbloquea:",
-upList:"<li><b>Las 6 plantillas</b> (Clásica y Suave son gratis).</li><li><b>Hasta 8 fotos</b> (3 son gratis).</li><li><b>Rellenar desde Google</b>: importa nombre, horario, teléfono, opiniones y fotos con un toque.</li>",
+upList:"<li><b>Los 7 estilos</b> (Original, Clásica y Suave son gratis) <b>y los ajustes</b>: colores, tipografía, fondo, galería y espaciado.</li><li><b>Hasta 8 fotos</b> (3 son gratis).</li><li><b>Rellenar desde Google</b>: importa nombre, horario, teléfono, opiniones y fotos con un toque.</li>",
 upBuy:"Conseguir Gitup Pro",upHave:"¿Ya tienes un código de desbloqueo?",upGo:"Activar",upPh:"CÓDIGO",upNote:"Tu desbloqueo se guarda solo en este navegador, así que en otro navegador o dispositivo vuelve a escribir tu código.",
-f_tpl:"Las plantillas Atrevida, Elegante, Oscura y Galería son funciones Pro.",f_photos:"Usar más de 3 fotos es una función Pro.",f_fill:"Rellenar desde Google es una función Pro.",
+f_tpl:"Los estilos Atrevida, Elegante, Oscura y Galería y casi todos los ajustes (colores, tipografía, fondo, galería, espaciado) son funciones Pro.",f_photos:"Usar más de 3 fotos es una función Pro.",f_fill:"Rellenar desde Google es una función Pro.",
 upBad:"Ese código no es válido. Revísalo e inténtalo de nuevo.",upSave:"No se pudo guardar el desbloqueo en este navegador. Permite el almacenamiento e inténtalo de nuevo.",unlocked:"Pro desbloqueado ✓",badUrl:"Ese código de desbloqueo no es válido.",
 tag:"Convierte tu ficha de Google en una web y una app, en GitHub, Netlify o Vercel",gsearch:"Buscar mi negocio en Google Maps",web:"Tu web (opcional)",readweb:"Leer mi web",refresh:"Actualizar vista previa",mobile:"📱 Móvil",desktop:"🖥️ Escritorio",refreshed:"Vista previa actualizada",badlink:"Este enlace o usuario no es válido, por eso no aparece en la vista previa.",prevfail:"No se pudo actualizar la vista previa. Revisa el último campo que cambiaste.",ig:"Instagram (opcional)",fb:"Facebook (opcional)",pickone:"¿Cuál es tu negocio?",noneOf:"Ninguno de estos",webdone:"Web leída. Revisa los campos.",webfail:"No se pudo leer esa web.",webnone:"Escribe primero la dirección de tu web.",gsrc:"Enlace de Google Maps, o nombre y ciudad del negocio",hours:"Horario, uno por línea",tel:"Teléfono",maps:"Enlace de Google Maps (opcional)",rating:"Valoración (opcional)",reviews:"Opiniones a mostrar, una por línea (Nombre: texto)",fill:"Rellenar desde Google",fillnote:"Pega el enlace de Google Maps (Compartir) o escribe nombre y ciudad. Importa solo tu propio negocio.",name:"Nombre del negocio",bio:"Descripción",services:"Servicios, uno por línea",svcph:"Menú del día - 14 €",wa:"WhatsApp con prefijo del país",addr:"Dirección (opcional)",files:"Fotos (3 gratis, hasta 8 con Pro; la primera es la portada)",lang:"Idioma (app y web)",address:"Dirección de tu página = nombre del repositorio de GitHub (opcional)",pub:"Publicar en mi GitHub",addrhint:"Déjalo vacío para usar el nombre de tu negocio. Tras pulsar Publicar, la primera construcción de GitHub Pages suele tardar unos 30–60 segundos.",replace:n=>`Tu cuenta de GitHub ya tiene un repositorio llamado "${n}". ¿Reemplazar los archivos de su web?`,zip:"Descargar ZIP",phs:"Ayuda para publicar",
 php:`<ol><li>Crea una cuenta gratuita en <a href="https://github.com/signup" target="_blank" rel="noopener">github.com/signup</a> (sáltate este paso si ya tienes una).</li><li>Abre <a href="https://github.com/settings/tokens?type=beta" target="_blank" rel="noopener">github.com/settings/tokens?type=beta</a> y pulsa <b>Generate new token</b>. Pon una fecha de caducidad, elige <b>All repositories</b> y da acceso <b>Read and write</b> a <b>Administration</b>, <b>Contents</b> y <b>Pages</b> (deja <b>Metadata</b> en Read-only). Copia el token.</li><li>Escribe tu usuario y pega el token arriba, y pulsa <b>Publicar en mi GitHub</b>. Gitup crea el repositorio público en tu cuenta, prepara la rama, sube los archivos y activa GitHub Pages. No tienes que crear antes ningún repositorio ni rama.</li><li>Tu web estará en <b>tu-usuario.github.io/direccion/</b>. La primera construcción suele tardar entre 30 y 60 segundos.</li></ol><p>¿Sin cuenta ni token? Pulsa <b>Descargar ZIP</b>.</p>`,
-btype:"Tipo de negocio",btAuto:"Automático (genérico si no se detecta)",tplLabel:"Plantilla",color:"Color",preview:"Vista previa",switchTo:"Switch to English",
+btype:"Tipo de negocio",btAuto:"Automático (genérico si no se detecta)",tplLabel:"Estilo",lkFine:"Ajustar el estilo",lkBg:"Color de fondo",lkInk:"Color del texto",lkCard:"Color de las tarjetas",lkAuto:"Auto",lkFont:"Tipografía",lkBgs:"Fondo de la página",lkShape:"Formas",lkBtn:"Botones",lkGal:"Galería",lkSp:"Espaciado",lkNote:"Elige primero un estilo y luego ajusta lo que quieras. Al elegir otro estilo se borran estos cambios.",color:"Color",preview:"Vista previa",switchTo:"Switch to English",
 badphoto:"No se pudo leer una foto. Prueba con JPG o PNG.",noworker:"La importación de Google aún no está configurada: añade la dirección del Worker.",nouser:"Pega un enlace de Google Maps o escribe nombre y ciudad primero.",reading:"Leyendo Google…",
 done:n=>`Listo, ${n} fotos añadidas. Revisa cada campo antes de publicar.`,fillfail:"No se encontró el negocio. Prueba con nombre y ciudad, o búscalo en Google Maps y pega el enlace.",zipdone:"ZIP descargado. Descomprímelo y sube los archivos a GitHub o a cualquier alojamiento web",ghuser:"Tu usuario de GitHub",userhint:"Solo tu nombre de usuario de GitHub (por ejemplo, octocat), no la URL completa de GitHub ni tu correo.",ghtoken:"Token detallado de GitHub (fine-grained)",tokhint:`Créalo en <a href="https://github.com/settings/tokens?type=beta" target="_blank" rel="noopener">github.com/settings/tokens?type=beta</a>. Elige <b>All repositories</b> y dale acceso de <b>Read and write</b> a <b>Administration</b>, <b>Contents</b> y <b>Pages</b> (deja <b>Metadata</b> en Read-only). El token se queda en este navegador y solo se envía a GitHub.`,remember:"Recordar el token en este dispositivo (si no, se olvida al cerrar la pestaña)",userph:"tu-usuario",needuser:"Escribe primero tu usuario de GitHub.",needtoken:"Pega primero tu token de GitHub (mira la nota bajo el campo del token).",badtoken:"GitHub no ha aceptado ese token. Comprueba que no haya caducado y que lo has copiado entero.",mismatch:n=>`Ese token pertenece al usuario de GitHub "${n}", no al usuario que has escrito.`,noperm:"GitHub ha rechazado la acción: el token necesita acceso Read and write a Administration, Contents y Pages, para todos los repositorios.",prep:"Preparando tu web…",busy:"Publicando…",live:"Tu web está publicada:",ghrepo:"Ver el repositorio en GitHub",ghnote:"La primera construcción de GitHub Pages puede tardar unos 30–60 segundos. Si la página aún no aparece, espera un momento y actualiza.",building:"Publicando… GitHub Pages está construyendo tu web (suele tardar 30–60 segundos).",taken:"Ese nombre de repositorio no está disponible. Prueba con otra dirección.",private:"Ese repositorio es privado y no se ha podido activar GitHub Pages. Hazlo público en GitHub o usa otra dirección de página.",npub:"Publicar en mi Netlify",vpub:"Publicar en mi Vercel",pubas:"Publicar en",addressH:"Dirección de tu página (opcional)",addrhintH:"Déjalo vacío para usar el nombre de tu negocio. La web se crea en tu propia cuenta y se actualiza al publicar de nuevo con la misma dirección.",hosted:"Publicar en Netlify o Vercel solo funciona desde la página de Gitup:",toobig:"Las fotos son demasiado grandes para conservarlas mientras inicias sesión. Usa menos fotos o más pequeñas, o descarga el ZIP.",nauth:"El inicio de sesión se canceló o no coincidía. Inténtalo de nuevo.",makepublic:"Hazla pública si está en privado",manage:"Gestionar la web en Netlify",vmanage:"Gestionar la web en Vercel",takenH:"Esa dirección de página no está disponible. Prueba con otra.",replaceV:n=>`Tu cuenta de Vercel ya tiene un proyecto llamado "${n}". ¿Reemplazar los archivos de su web?`,phns:"Publicar en Netlify o Vercel",
 phn:`<ol><li>Pulsa <b>Publicar en mi Netlify</b> o <b>Publicar en mi Vercel</b>. No necesitas ningún token: inicias sesión en el alojamiento y das permiso.</li><li><b>Netlify:</b> entra (gratis) y da permiso. Gitup crea la web en tu cuenta en <b>direccion.netlify.app</b>. Las cuentas nuevas pueden dejarla en privado: usa el enlace que aparece al publicar para hacerla pública.</li><li><b>Vercel:</b> regístrate o entra, da acceso a <b>todos los proyectos</b> y vuelves aquí para publicar en <b>direccion.vercel.app</b>. El plan Hobby gratuito de Vercel es solo para uso no comercial, así que una web de negocio necesita un plan de pago.</li><li>Para actualizar la web, cambia los campos y vuelve a publicar desde el mismo navegador y la misma <b>Dirección de tu página</b>.</li></ol>`,
