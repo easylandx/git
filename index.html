@@ -236,7 +236,7 @@ const TYPES = {};
 const GROUPS = [
 {e:"🌿", l:["Naturaleza y aire libre","Outdoors & Nature"], t:[
  mk("stay","rural","#5b7a3a","LodgingBusiness",["Alojamiento rural","Rural accommodation"],{msg:["Hola, quisiera reservar una estancia en vuestro alojamiento rural.","Hi, I'd like to book a stay at your rural accommodation."]}),
- mk("shop","florist","#c2587a","Florist",["Floristerías y diseño floral","Florists & floral designers"],{cta:["Pedir un ramo","Order flowers"],msg:["Hola, quisiera encargar un ramo.","Hi, I'd like to order a bouquet."],svcH:["Ramos y composiciones","Bouquets and arrangements"],ph:["Ramo de temporada - desde 25 €","Seasonal bouquet - from 25 €"]})]},
+ mk("shop","florist","#c2587a","Florist",["Floristerías, viveros y plantas","Florists, plant shops & garden centres"],{cta:["Pedir un ramo","Order flowers"],msg:["Hola, quisiera encargar un ramo.","Hi, I'd like to order a bouquet."],svcH:["Ramos y composiciones","Bouquets and arrangements"],ph:["Ramo de temporada - desde 25 €","Seasonal bouquet - from 25 €"]})]},
 {e:"🧠", l:["Mente y sanación","Mind & Healing"], t:[
  mk("health","psych","#5a7f8c","MedicalBusiness",["Psicólogos y consultas","Psychologists & practices"],{cta:["Pedir primera sesión","Book a first session"],msg:["Hola, quisiera pedir una primera sesión.","Hi, I'd like to book a first session."],svcH:["Terapias y servicios","Therapies and services"],hrsH:["Horario de consulta","Session hours"],ph:["Sesión individual - 60 €","Individual session - 60 €"],st:{h:["Cómo empezar","How to start"],s:[["Escríbenos o llámanos","Agendamos una primera sesión","Empezamos a trabajar juntos"],["Message or call us","We schedule a first session","We start working together"]]}}),
  mk("beauty","tarot","#6b4c9a","LocalBusiness",["Astrología y tarot","Astrology & tarot readers"],{cta:["Reservar lectura","Book a reading"],msg:["Hola, quisiera reservar una lectura.","Hi, I'd like to book a reading."],svcH:["Lecturas y consultas","Readings and consultations"],ph:["Lectura de tarot - 35 €","Tarot reading - 35 €"],st:{h:["Reserva tu lectura","Book your reading"],s:[["Escríbenos por WhatsApp","Elige día y hora","Recibe tu lectura"],["Message us on WhatsApp","Pick a day and time","Receive your reading"]]}})]},
@@ -313,7 +313,7 @@ const KW = [
 ["prep","emergenc|preparedness|survival|supervivencia|prepper|protecci[oó]n civil|primeros auxilios|first aid"],
 ["photo","fot[oó]gr[aá]f|photograph|photo studio"],
 ["ceramic","cer[aá]mic|ceramic|pottery|alfarer"],
-["florist","florister|florist|flower|flores|floral"],
+["florist","florister|florist|flower|flores|floral|vivero|garden cent|plant shop|tienda de plantas|jardiner|bouquet|ramos de"],
 ["books","librer|book ?store|book ?shop|libros"],
 ["bakery","panader|bakery|pasteler|pastry|helader|ice cream|reposter|obrador|delicatessen|gourmet|charcuter|queser|cheese|chocolat|specialty food"],
 ["nails","nails?(?![a-z])|u[ñn]as|manicur|pedicur"],
@@ -809,6 +809,156 @@ ${flo}
 ${live ? '<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")<\/script>' : ""}
 </body></html>`;
 }
+/* ===== Florist: bouquet-builder design (from florists.html), filled with the form's fields, colour and template ===== */
+function floristPage(o) {
+  const {es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp, ig, fb, web} = o;
+  const T = (a, b) => es ? a : b, P = TPLS[tpl], dark = lum(P.bg) < .2, bt = TYPES.florist;
+  const lines = id => $(id).value.split("\n").map(x => x.trim()).filter(Boolean);
+  const svc = lines("services").map(x => { const m = x.match(/^(.+?)\s+[-–\u2014]\s+([^-–\u2014]*\d[^-–\u2014]*)$/); return m ? [m[1], m[2]] : [x, ""]; });
+  const hrs = lines("hours"), addr = $("addr").value.trim(), bio = $("bio").value.trim(), rate = $("rating").value.trim();
+  const revs = lines("reviews").map(x => { const m = x.match(/^([^:]{2,40}):\s*(.+)$/); return m ? [m[1], m[2]] : ["", x]; });
+  const rm = rate.match(/^\s*(\d(?:[.,]\d)?)\s*(?:[·|\-–]\s*(.+))?$/);
+  const rateTxt = rm ? `★ ${rm[1]}${rm[2] ? " · " + rm[2] + (/^[\d.,\s]+$/.test(rm[2]) ? T(" reseñas", " reviews") : "") : ""}` : rate ? "★ " + rate : "";
+  const waUrl = m => "https://wa.me/" + wa + "?text=" + encodeURIComponent(m);
+  const hello = T("Hola, quisiera encargar un ramo en ", "Hi, I'd like to order a bouquet at ") + name + ".";
+  const ctaHref = wa ? waUrl(hello) : tel ? "tel:" + tel : "";
+  const ctaExt = wa ? ' target="_blank" rel="noopener"' : "";
+  const ctaTxt = wa ? bt.cta[es ? 0 : 1] : T("Llamar", "Call");
+  const ext = (h, t) => `<a class="btn o" href="${esc(h)}" target="_blank" rel="noopener">${esc(t)}</a>`;
+  const lead = bio ? (bio.length > 200 ? bio.slice(0, 199).replace(/\s+\S*$/, "") + "…" : bio) : T("Flores frescas y ramos a tu gusto. Elige una paleta y la página cambia contigo.", "Fresh flowers and bouquets made your way. Pick a palette and the page changes with you.");
+  const p0 = photos[0] ? src(photos[0], 0) : "", p1 = photos[1] ? src(photos[1], 1) : "", p2 = photos[2] ? src(photos[2], 2) : "";
+  const gal = photos.slice(3).map((p, i) => src(p, i + 3));
+  const pal = T(["Nuestro color", "Eucalipto", "Lavanda", "Girasol"], ["Signature", "Eucalyptus", "Lavender", "Sunflower"]);
+  const cols = [c, "#7FA38B", "#B9A2D6", "#F2B83B"], rots = [-42, -14, 14, 42];
+  const faq = T([
+    ["¿Cómo hago un pedido?", "Escríbenos con la ocasión, el tamaño y la fecha. Confirmamos flores y precio."],
+    ["¿Con cuánta antelación debo pedir?", "Cuanto antes mejor, sobre todo en fechas señaladas. Para un ramo sencillo suele bastar un día o dos."],
+    ["¿Las flores serán como en la imagen?", "El ramo dibujado y el calendario son ejemplos. Usamos lo que hay de temporada y te lo confirmamos al pedir."],
+    ["Tengo mascotas, ¿qué hago?", "Avísanos al pedir. Algunas flores y plantas pueden ser tóxicas y evitaremos las más delicadas. Ante la duda, consulta a un veterinario."],
+    ["Tengo alergia al polen", "Podemos preparar un ramo con flores de poco polen. No podemos prometer que sea hipoalergénico."],
+    ["¿Cuánto duran las flores?", "Depende de la flor, el calor y los cuidados. Te damos consejos para cuidarlas en casa."]
+  ], [
+    ["How do I place an order?", "Message us with the occasion, size and date. We confirm flowers and price."],
+    ["How far ahead should I order?", "The sooner the better, especially on special dates. For a simple bouquet, a day or two is usually enough."],
+    ["Will the flowers match the picture?", "The illustrated bouquet and the calendar are examples. We use what is in season and confirm it when you order."],
+    ["I have pets, what should I do?", "Tell us when you order. Some flowers and plants can be toxic and we will avoid the most delicate ones. If in doubt, ask a vet."],
+    ["I have a pollen allergy", "We can prepare a bouquet with few pollen flowers. We cannot promise it is hypoallergenic."],
+    ["How long do the flowers last?", "It depends on the flower, the heat and the care. We give you tips for looking after them at home."]
+  ]);
+  const care = T([["Agua", "Cambia el agua cada uno o dos días y usa un jarrón limpio."], ["Tallos", "Corta un par de centímetros en diagonal antes de ponerlos en agua."], ["Luz", "Mejor luz suave, sin horas de sol directo."], ["Calor", "Lejos de radiadores, estufas y fruteros con fruta madura."]],
+    [["Water", "Change the water every day or two and use a clean vase."], ["Stems", "Cut a couple of centimetres at an angle before putting them in water."], ["Light", "Soft light is best, without hours of direct sun."], ["Heat", "Keep away from radiators, heaters and ripe fruit bowls."]]);
+  const D = {
+    pal, col: cols, base: wa ? "https://wa.me/" + wa + "?text=" : "",
+    fl: T(["Flores de ejemplo: peonías, ranúnculos, eucalipto", "Flores de ejemplo: lavanda, peonías, eucalipto", "Flores de ejemplo: eucalipto, lavanda, flores secas suaves", "Flores de ejemplo: mezcla de temporada a tu gusto"],
+      ["Sample flowers: peonies, ranunculus, eucalyptus", "Sample flowers: lavender, peonies, eucalyptus", "Sample flowers: eucalyptus, lavender, soft dried flowers", "Sample flowers: a seasonal mix to your taste"]),
+    petmsg: T("Lo anotaremos en tu pedido para elegir flores más seguras.", "We will note it on your order so we can choose safer flowers."),
+    wa: T("Hola, quisiera encargar un ramo en " + name + " ({o}), tamaño {s}, paleta {p}. Mascotas en casa: {m}.", "Hi, I would like to order a bouquet at " + name + " ({o}), size {s}, palette {p}. Pets at home: {m}."),
+    yes: T("sí", "yes"), no: "no",
+    oo: T(["Cumpleaños", "Agradecimiento", "Casa", "Otro"], ["Birthday", "Thank you", "Home", "Other"]),
+    so: T(["Pequeño", "Mediano", "Grande"], ["Small", "Medium", "Large"]),
+    m: T([["Enero", "anémonas, narcisos, mimosa"], ["Febrero", "ranúnculos, tulipanes, acacia"], ["Marzo", "tulipanes, jacintos, fresias"], ["Abril", "tulipanes, lilas, ranúnculos"], ["Mayo", "peonías, rosas de jardín, guisantes de olor"], ["Junio", "peonías, lavanda, espuelas de caballero"], ["Julio", "girasoles, lavanda, zinnias"], ["Agosto", "girasoles, dalias, cosmos"], ["Septiembre", "dalias, ásteres, eucalipto"], ["Octubre", "crisantemos, dalias, hortensias"], ["Noviembre", "claveles, crisantemos, eucalipto"], ["Diciembre", "amarilis, ranúnculos, rusco"]],
+      [["January", "anemones, daffodils, mimosa"], ["February", "ranunculus, tulips, acacia"], ["March", "tulips, hyacinths, freesias"], ["April", "tulips, lilac, ranunculus"], ["May", "peonies, garden roses, sweet peas"], ["June", "peonies, lavender, larkspur"], ["July", "sunflowers, lavender, zinnias"], ["August", "sunflowers, dahlias, cosmos"], ["September", "dahlias, asters, eucalyptus"], ["October", "chrysanthemums, dahlias, hydrangeas"], ["November", "carnations, chrysanthemums, eucalyptus"], ["December", "amaryllis, ranunculus, ruscus"]])
+  };
+  const js = `
+var $=function(i){return document.getElementById(i)},cur=0,PK=['#E98FA6','#7FA38B','#B9A2D6','#F2B83B'];
+function fl(x,y,r,c){var s='';for(var i=0;i<6;i++)s+='<ellipse cx="'+x+'" cy="'+(y-r*.6)+'" rx="'+(r*.42)+'" ry="'+(r*.62)+'" fill="'+c+'" opacity=".92" stroke="#fff" stroke-width="1" transform="rotate('+(i*60)+' '+x+' '+y+')"/>';return s+'<circle cx="'+x+'" cy="'+y+'" r="'+(r*.24)+'" fill="#F2B83B" stroke="#fff"/>'}
+function draw(id,n){var el=$(id);if(!el)return;var a=D.col[cur],cs=[a,a,PK[2],PK[0],PK[3],a],st='',lf='',fw='',k,i;
+for(k=0;k<9;k++){var g=-62+k*15.5,d=118+(k%2)*22,x=150+Math.sin(g*Math.PI/180)*d,y=262-Math.cos(g*Math.PI/180)*d;lf+='<line x1="150" y1="262" x2="'+x+'" y2="'+y+'" stroke="#7FA38B" stroke-width="2.5"/><ellipse cx="'+x+'" cy="'+y+'" rx="9" ry="22" fill="#7FA38B" opacity=".85" transform="rotate('+g+' '+x+' '+y+')"/>'}
+for(i=0;i<n;i++){var g2=-48+96*i/(n-1),d2=62+(i%3)*24+(n>8?(i%2)*8:0),x2=150+Math.sin(g2*Math.PI/180)*d2,y2=258-Math.cos(g2*Math.PI/180)*d2,r=15+(i%3)*3;st+='<line x1="150" y1="262" x2="'+x2+'" y2="'+y2+'" stroke="#2F3B33" stroke-opacity=".5" stroke-width="2"/>';fw+=fl(x2,y2,r,cs[i%cs.length])}
+el.innerHTML=lf+st+fw+'<path d="M105 215 L195 215 L168 275 L132 275Z" fill="#E4CBA3" stroke="#8a6d3b" stroke-opacity=".5"/><path d="M150 262 q-6 10 -24 14 M150 262 q6 10 24 14" stroke="#8a6d3b" fill="none" stroke-width="2"/>'}
+function upd(){if(!$('o'))return;var o=+$('o').value,s=+$('s').value,p=$('p').checked;draw('b1',[5,8,12][s]);$('fw').textContent=D.fl[o];$('pn2').textContent=p?D.petmsg:'';
+if(D.base&&$('wa'))$('wa').href=D.base+encodeURIComponent(D.wa.replace('{o}',D.oo[o]).replace('{s}',D.so[s]).replace('{p}',D.pal[cur]).replace('{m}',p?D.yes:D.no))}
+function pick(i){cur=i;var h=D.col[i],r=document.documentElement.style,L=(parseInt(h.slice(1,3),16)*299+parseInt(h.slice(3,5),16)*587+parseInt(h.slice(5,7),16)*114)/255000;
+r.setProperty('--a',h);r.setProperty('--af',L>.6?'#111':'#fff');
+Array.prototype.forEach.call(document.querySelectorAll('.fan button'),function(b,j){b.setAttribute('aria-pressed',j==i)});$('pn').textContent=D.pal[i];draw('b0',8);upd()}
+Array.prototype.forEach.call(document.querySelectorAll('.fan button'),function(b,i){b.onclick=function(){pick(i)}});
+['o','s','p'].forEach(function(i){if($(i))$(i).onchange=upd});
+D.m.forEach(function(m,i){var b=document.createElement('button');b.type='button';b.textContent=m[0];b.setAttribute('aria-pressed','false');b.onclick=function(){Array.prototype.forEach.call(document.querySelectorAll('#mo button'),function(x,j){x.setAttribute('aria-pressed',j==i)});$('fl').textContent=m[0]+': '+m[1]};$('mo').appendChild(b)});
+$('mo').children[new Date().getMonth()].click();pick(0);`;
+  const hasOrder = !!(wa || tel);
+  const orderBtn = hasOrder ? `<a class="btn" id="wa" href="${wa ? "#" : "tel:" + tel}"${ctaExt}>${wa ? T("Pedir por WhatsApp", "Order on WhatsApp") : T("Llamar para pedir", "Call to order")}</a>` : "";
+  const sel = (id, arr, dflt) => `<select id="${id}">${arr.map((x, i) => `<option value="${i}"${i === dflt ? " selected" : ""}>${esc(x)}</option>`).join("")}</select>`;
+  const S = [];
+  S.push({id: "ramo", nav: T("Tu ramo", "Your bouquet"), body: `<div class="g"><div><h2>${T("Tu ramo a medida", "Your custom bouquet")}</h2><p>${T("Cuéntanos la ocasión y el tamaño. Dibujamos un ramo de ejemplo y preparamos tu pedido para enviarlo.", "Tell us the occasion and the size. We draw a sample bouquet and prepare your order to send.")}</p>
+<div class="f"><label>${T("Ocasión", "Occasion")}${sel("o", D.oo, 0)}</label><label>${T("Tamaño", "Size")}${sel("s", D.so, 1)}</label><label class="ck"><input type="checkbox" id="p"> ${T("Hay mascotas en casa", "There are pets at home")}</label></div>
+<p class="warn">${T("Algunas flores y plantas, como los lirios para los gatos, pueden ser tóxicas. Si tienes animales en casa, avísanos al pedir y ante la duda consulta a un veterinario.", "Some flowers and plants, such as lilies for cats, can be toxic. If you have animals at home, tell us when you order and ask a vet if in doubt.")}</p></div>
+<div><svg class="bq" id="b1" viewBox="0 0 300 280" role="img" aria-label="${T("Ramo de flores ilustrado", "Illustrated bouquet of flowers")}"></svg>
+<div class="res" aria-live="polite"><p id="fw" style="margin:0 0 .4em"></p><p class="note" id="pn2"></p>${orderBtn}</div><p class="note">${T("El ramo y las flores son orientativos: se confirman según la temporada y el proveedor al hacer el pedido. Si tienes alergia al polen, pide un ramo con pocas flores de polen (no podemos prometer que sea hipoalergénico).", "Bouquet and flowers are indicative: they are confirmed according to season and supplier when you order. If you have a pollen allergy, ask for a bouquet with few pollen flowers (we cannot promise it is hypoallergenic).")}</p></div></div>`});
+  if (svc.length) S.push({id: "ramos", nav: T("Ramos", "Flowers"), body: `<h2>${bt.svcH[es ? 0 : 1]}</h2><div class="cards">${svc.map(([n, p]) => `<div class="card">${p ? `<span class="tag">${esc(p)}</span>` : ""}<h3${p ? ' style="margin-top:10px"' : ""}>${esc(n)}</h3>${ctaHref ? `<p><a href="${esc(wa ? waUrl(T("Hola, me interesa: ", "Hi, I'm interested in: ") + n) : ctaHref)}"${ctaExt}>${T("Me interesa", "I'm interested")}</a></p>` : ""}</div>`).join("")}</div>`});
+  S.push({id: "temporada", nav: T("Temporada", "Seasons"), body: `<h2>${T("Calendario de temporada", "Seasonal calendar")}</h2><div class="mo" id="mo" role="group"></div><p id="fl"></p><p class="note">${T("Las flores del calendario son orientativas. La disponibilidad depende de la temporada y del proveedor, y se confirma al hacer el pedido.", "Calendar flowers are indicative. Availability depends on the season and the supplier, and is confirmed when you order.")}</p>`});
+  S.push({id: "pedir", nav: T("Cómo pedir", "How to order"), body: `<div class="g"><div><h2>${T("Cómo pedir", "How to order")}</h2><ol><li><h3>${T("Cuéntanos", "Tell us")}</h3><p style="margin:0">${T("Envía la ocasión, el tamaño y la fecha.", "Send the occasion, size and date.")}</p></li><li><h3>${T("Lo diseñamos", "We design")}</h3><p style="margin:0">${T("Elegimos las flores de la semana y te confirmamos el ramo.", "We choose the week's flowers and confirm your bouquet.")}</p></li><li><h3>${T("Lo recibes", "You get it")}</h3><p style="margin:0">${T("Recógelo en la tienda o consulta si lo llevamos a tu puerta.", "Pick it up at the shop or ask if we can bring it to your door.")}</p></li></ol>${hrs.length ? `<p class="note" style="margin-top:16px">${esc(hrs.join(" · "))}</p>` : ""}</div>${p1 ? `<img class="ph" src="${p1}" alt="${esc(name)}" loading="lazy">` : ""}</div>`});
+  if (bio.length > 200) S.push({id: "sobre", nav: T("Sobre nosotros", "About"), body: `<div class="g">${p2 ? `<img class="ph" src="${p2}" alt="${esc(name)}" loading="lazy" style="max-width:420px">` : ""}<div><h2>${T("Sobre ", "About ")}${esc(name)}</h2><p style="white-space:pre-line">${esc(bio)}</p></div></div>`});
+  if (revs.length || rateTxt) S.push({id: "opiniones", nav: T("Opiniones", "Reviews"), body: `<h2>${T("Opiniones", "Reviews")}</h2>${rateTxt ? `<p class="rt">${esc(rateTxt)}</p>` : ""}${revs.length ? `<div class="cards">${revs.map(([n, t]) => `<div class="card"><p style="margin:0">“${esc(t)}”</p>${n ? `<p class="note"><b>${esc(n)}</b></p>` : ""}</div>`).join("")}</div>` : ""}`});
+  if (gal.length) S.push({id: "tienda", nav: T("Fotos", "Photos"), body: `<h2>${T("La tienda", "The shop")}</h2><div class="gal">${gal.map(u => `<img class="ph" src="${u}" alt="${esc(name)}" loading="lazy">`).join("")}</div>`});
+  S.push({id: "cuidados", nav: T("Cuidados", "Flower care"), body: `<h2>${T("Cuidar tus flores", "Caring for your flowers")}</h2><div class="cards">${care.map(([h, t]) => `<div class="card"><h3>${h}</h3><p>${t}</p></div>`).join("")}</div>`});
+  S.push({id: "faq", nav: T("Preguntas", "Questions"), body: `<h2>${T("Preguntas", "Questions")}</h2>${faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}`});
+  if (hrs.length || addr || mp || tel || ig || fb || web) S.push({id: "visita", nav: T("Visítanos", "Visit us"), body: `<h2>${T("Visítanos", "Visit us")}</h2>${addr ? `<p>${esc(addr)}</p>` : ""}${hrs.map(x => `<p style="margin:.2em 0">${esc(x)}</p>`).join("")}${tel ? `<p><a href="tel:${tel}">${esc($("tel").value)}</a></p>` : ""}<div class="row">${mp ? ext(mp, T("Cómo llegar", "Get directions")) : ""}${wa ? ext("https://wa.me/" + wa, "WhatsApp") : ""}${ig ? ext(ig, "Instagram") : ""}${fb ? ext(fb, "Facebook") : ""}${web ? ext(web, T("Web", "Website")) : ""}</div>`});
+  const secs = S.map(s => `<section id="${s.id}"><div class="w">${s.body}</div></section>`).join("\n");
+  const nav = S.map(s => `<a href="#${s.id}">${s.nav}</a>`).join("");
+  const flo = ctaHref ? `<a class="btn fw" href="${esc(ctaHref)}"${ctaExt}>${wa ? "WhatsApp" : T("Llamar", "Call")}</a>` : "";
+  return `<!doctype html><html lang="${es ? "es" : "en"}"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>${esc(title)}</title>${seo}<meta name="theme-color" content="${c}">
+${live ? '<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">' : ""}
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Nunito+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>:root{--bg:${P.bg};--tx:${P.ink};--iv:${dark ? `color-mix(in srgb,#fff 7%,${P.bg})` : `color-mix(in srgb,#fff 70%,${P.bg})`};--ln:color-mix(in srgb,${P.ink} 16%,${P.bg});--a:${c};--af:${fg};--at:color-mix(in srgb,var(--a) 62%,var(--tx));--kraft:#E4CBA3}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.65 'Nunito Sans',system-ui,sans-serif;padding:0 env(safe-area-inset-right) calc(84px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;line-height:1.15;margin:0 0 .5em;overflow-wrap:anywhere}
+h1{font-size:clamp(2.4rem,6vw,4.2rem)}h2{font-size:clamp(1.8rem,4vw,2.6rem)}h3{font-size:1.25rem}
+a{color:var(--at)}.w{max-width:1080px;margin:auto;padding:0 20px}section{padding:60px 0}
+nav{position:sticky;top:0;z-index:9;background:var(--bg);border-bottom:1px solid var(--ln);padding-top:env(safe-area-inset-top)}
+nav .w{display:flex;gap:6px 18px;align-items:center;flex-wrap:wrap;padding-top:12px;padding-bottom:10px;font-size:.92rem}
+nav b{font:700 1.2rem Fraunces,serif;margin-right:auto}nav a{text-decoration:none;color:var(--tx)}
+.hero{padding:40px 0 20px}.hero .g{align-items:center}.hero-copy h1,.hero-copy p,.hero-copy .tag{text-wrap:pretty}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:36px;align-items:center}
+.ph{width:100%;display:block;object-fit:cover;border-radius:6px 34px 6px 34px}.hp{aspect-ratio:4/5;max-height:560px}
+.lead{font-size:1.15rem;max-width:34em}
+.tag{display:inline-block;position:relative;background:var(--kraft);color:#2F3B33;padding:3px 14px 3px 24px;border-radius:3px 12px 12px 3px;font-weight:600;font-size:.9rem}
+.tag:before{content:"";position:absolute;left:8px;top:50%;width:7px;height:7px;margin-top:-4px;border-radius:50%;background:#F7F2EA;box-shadow:inset 0 0 0 1px #8a6d3b}
+.fan{position:relative;width:270px;height:150px;margin:20px 0 6px}
+.fan button{position:absolute;left:50%;bottom:0;width:56px;height:140px;margin-left:-28px;border:3px solid #fff;border-radius:28px 28px 8px 8px;transform-origin:50% 100%;transform:rotate(var(--r));cursor:pointer;transition:transform .3s;box-shadow:0 2px 6px #0002}
+.fan button[aria-pressed=true]{transform:rotate(var(--r)) translateY(-16px);outline:3px solid var(--tx);outline-offset:2px}
+.pal{font-size:.95rem;margin:0 0 14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;background:var(--a);color:var(--af);font:600 1rem 'Nunito Sans',sans-serif;text-decoration:none;border:2px solid var(--a);border-radius:30px;padding:0 26px;cursor:pointer;transition:background .3s}
+.btn.o{background:none;color:var(--at)}.btn:hover{filter:brightness(.95)}
+.bq{width:100%;max-width:340px;display:block;margin:auto}
+.f{display:flex;flex-direction:column;gap:14px}.f label{display:flex;flex-direction:column;gap:4px;font-weight:600}.f .ck{flex-direction:row;align-items:center;gap:10px;font-weight:400}
+select{font:inherit;padding:10px;border-radius:10px;border:1.5px solid var(--ln);background:var(--iv);color:var(--tx)}
+.res{background:var(--iv);border-radius:16px;padding:16px 18px;border-left:8px solid var(--a);margin-top:12px}.res .btn{margin-top:8px}
+.note{font-size:.9rem;opacity:.85}.warn{background:#F2B83B33;border-radius:12px;padding:12px 16px;font-size:.93rem}
+.rt{font:600 2rem Fraunces,serif;color:var(--at);margin:0 0 14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}
+.card{background:var(--iv);border:1px solid var(--ln);border-radius:20px 6px 20px 6px;padding:20px}.card p{margin:.4em 0 0}
+.mo{display:flex;gap:6px;overflow-x:auto;padding-bottom:12px;border-bottom:4px solid var(--a);margin-bottom:16px}
+.mo button{flex:0 0 auto;font:inherit;border:1.5px solid var(--ln);background:var(--iv);color:var(--tx);border-radius:20px;padding:6px 14px;cursor:pointer}
+.mo button[aria-pressed=true]{background:var(--a);color:var(--af);border-color:var(--a)}
+#fl{font:500 1.4rem Fraunces,serif;min-height:3em}
+ol{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;counter-reset:s}
+ol li{counter-increment:s;background:var(--iv);border-radius:16px;padding:18px 18px 18px 64px;position:relative;border:1px solid var(--ln)}
+ol li:before{content:counter(s);position:absolute;left:16px;top:14px;width:36px;height:36px;border-radius:50%;background:var(--a);color:var(--af);display:grid;place-items:center;font:700 1.1rem Fraunces,serif}
+.gal{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}.gal img{aspect-ratio:3/2;border-radius:6px 24px 6px 24px}
+details{background:var(--iv);border:1px solid var(--ln);border-radius:14px;padding:12px 18px;margin-bottom:10px}summary{cursor:pointer;font-weight:600}details[open]{border-color:var(--a)}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin:20px 0}
+footer{border-top:1px solid var(--ln);padding:36px 0;font-size:.9rem;text-align:center}
+.fw{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:9;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+a:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--at);outline-offset:3px}
+@media(min-width:820px){body{padding-bottom:0}.fw{bottom:24px;right:24px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}</style></head><body>
+<nav><div class="w"><b>${esc(name)}</b>${nav}</div></nav>
+<header class="hero"><div class="w g"><div class="hero-copy"><h1>${esc(name)}</h1><p class="lead">${esc(lead)}</p>
+<div class="fan" role="group" aria-label="${T("Elige tu paleta", "Pick your palette")}">${cols.map((x, i) => `<button type="button" style="--r:${rots[i]}deg;background:${x}" aria-label="${esc(pal[i])}" aria-pressed="false"></button>`).join("")}</div>
+<p class="pal"><span class="tag">${T("Elige tu paleta", "Pick your palette")}</span> <b id="pn"></b></p>
+<svg class="bq" id="b0" viewBox="0 0 300 280" role="img" aria-label="${T("Ramo de flores ilustrado", "Illustrated bouquet of flowers")}" style="max-width:220px;margin:0 0 18px"></svg>
+<div class="row" style="margin-top:0"><a class="btn" href="#ramo">${T("Diseña tu ramo", "Design your bouquet")}</a>${ctaHref ? `<a class="btn o" href="${esc(ctaHref)}"${ctaExt}>${ctaTxt}</a>` : ""}</div></div>
+${p0 ? `<img class="ph hp" src="${p0}" alt="${esc(name)}">` : ""}</div></header>
+${secs}
+<footer><div class="w"><p><b>${esc(name)}</b></p><p><a href="https://easylandx.github.io/git/?utm_source=madewith&amp;utm_medium=footer&amp;utm_content=${slug()}" target="_blank" rel="noopener">Made with Gitup</a></p></div></footer>
+${flo}
+<script>const D=${JSON.stringify(D).replace(/</g, "\\u003c")};${js}${live ? 'if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");' : ""}<\/script>
+</body></html>`;
+}
 /* ===== Shop or store: boutique design (from shop.html), filled with the form's fields, colour and template ===== */
 function shopPage(o) {
   const {es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp, ig, fb, web} = o;
@@ -1123,6 +1273,7 @@ function page(live) {
   if (bt && bt.base === "health") return healthPage({es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp: isUrl(mp) ? mp : "", ig, fb, web});
   if (bt && bt.base === "beauty") return beautyPage({es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp: isUrl(mp) ? mp : "", ig, fb, web});
   if (bt && bt.base === "fitness") return fitnessPage({es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp: isUrl(mp) ? mp : "", ig, fb, web});
+  if (bt && bt.k === "florist") return floristPage({es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp: isUrl(mp) ? mp : "", ig, fb, web});
   if (bt && bt.base === "shop") return shopPage({es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp: isUrl(mp) ? mp : "", ig, fb, web});
   if (bt && bt.base === "pro") return proPage({es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp: isUrl(mp) ? mp : "", ig, fb, web});
   if (bt && bt.base === "stay") return stayPage({es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp: isUrl(mp) ? mp : "", ig, fb, web});
