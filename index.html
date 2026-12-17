@@ -1969,23 +1969,34 @@ $("gsearch").onclick = () => { const q = gq(); $("gsearch").href = q && !isUrl(q
 
 $("fill").onclick = async () => {
   if (!needPro("fill", () => $("fill").click())) return;
-  const q = gq();
+  let q = gq();
   if (!WORKER) return say(tr("noworker"));
-  if (!q) return say(tr("nouser"));
+  const random = !q;
   $("cands").hidden = true;
-  if (isUrl(q)) return fillFrom("q=" + encodeURIComponent(q), q);
+  if (!random && isUrl(q)) return fillFrom("q=" + encodeURIComponent(q), q);
   $("fill").disabled = true; say(tr("reading"));
   let list = [];
-  try {
-    const r = await wfetch(WORKER + "?list=1&q=" + encodeURIComponent(q) + "&lang=" + L()), d = await r.json();
-    if (!r.ok) throw new Error(d.error);
-    list = d.candidates || [];
-  } catch (e) { $("fill").disabled = false; return say(e.message || tr("fillfail")); }
+  /* empty field: random search, any business type from the list plus a random city; retry a few times if nothing is found */
+  for (let n = 0; n < (random ? 4 : 1); n++) {
+    if (random) { q = randomQuery(); $("gsrc").value = q; }
+    try {
+      const r = await wfetch(WORKER + "?list=1&q=" + encodeURIComponent(q) + "&lang=" + L()), d = await r.json();
+      if (!r.ok) throw new Error(d.error);
+      list = d.candidates || [];
+    } catch (e) { if (!random || n === 3) { $("fill").disabled = false; return say(e.message || tr("fillfail")); } }
+    if (list.length) break;
+  }
   $("fill").disabled = false;
   if (!list.length) return say(tr("fillfail"));
+  if (random) { const c = list[Math.floor(Math.random() * Math.min(list.length, 5))]; return fillFrom("id=" + encodeURIComponent(c.id), q); }
   if (list.length === 1) return fillFrom("id=" + encodeURIComponent(list[0].id), q);
   showCands(list, q); say(tr("pickone"));
 };
+const RAND_CITIES = {es:["Madrid","Barcelona","Valencia","Sevilla","Málaga","Bilbao","Zaragoza","Granada","Alicante","Murcia","Almería","Palma de Mallorca","Valladolid","Córdoba","Vigo","Salamanca"],en:["London","Manchester","Dublin","New York","Los Angeles","Chicago","Sydney","Toronto","Edinburgh","Austin","Melbourne","Seattle"]};
+function randomQuery() {
+  const es = L() === "es", keys = Object.keys(TYPES), k = keys[Math.floor(Math.random() * keys.length)], cities = RAND_CITIES[es ? "es" : "en"];
+  return TYPES[k].label[es ? 0 : 1] + ", " + cities[Math.floor(Math.random() * cities.length)];
+}
 
 /* optional own logo for the app icon (256px PNG data URL) */
 let logo = "";
