@@ -149,7 +149,7 @@ body.free #fill::after{content:"PRO";margin-left:8px;padding:1px 7px;border-radi
  <p id="upfeat" hidden></p>
  <p data-ui="upIntro">Pro unlocks:</p>
  <ul data-uih="upList"></ul>
- <a class="upbuy" id="upbuy" href="https://buy.stripe.com/fZufZg2DZ3OD4UK3fO0Jq0j" target="_blank" rel="noopener" data-ui="upBuy">Get Gitup Pro</a>
+ <a class="upbuy" id="upbuy" href="https://buy.stripe.com/3cI9ASa6r4SH3QG17G0Jq0l" target="_blank" rel="noopener" data-ui="upBuy">Get Gitup Pro</a>
  <h3 data-ui="upHave">Already have an unlock code?</h3>
  <div class="uprow"><input id="upcode" autocomplete="off" autocapitalize="characters" spellcheck="false" data-ph="upPh" placeholder="CODE"><button id="upgo" type="button" data-ui="upGo">Activate</button></div>
  <p id="upmsg" role="status"></p>
@@ -1662,7 +1662,7 @@ done:n=>`Listo, ${n} fotos añadidas. Revisa cada campo antes de publicar.`,fill
 phn:`<ol><li>Pulsa <b>Publicar en mi Netlify</b> o <b>Publicar en mi Vercel</b>. No necesitas ningún token: inicias sesión en el alojamiento y das permiso.</li><li><b>Netlify:</b> entra (gratis) y da permiso. Gitup crea la web en tu cuenta en <b>direccion.netlify.app</b>. Las cuentas nuevas pueden dejarla en privado: usa el enlace que aparece al publicar para hacerla pública.</li><li><b>Vercel:</b> regístrate o entra, da acceso a <b>todos los proyectos</b> y vuelves aquí para publicar en <b>direccion.vercel.app</b>. El plan Hobby gratuito de Vercel es solo para uso no comercial, así que una web de negocio necesita un plan de pago.</li><li>Para actualizar la web, cambia los campos y vuelve a publicar desde el mismo navegador y la misma <b>Dirección de tu página</b>.</li></ol>`,
 perr:"No se pudo publicar. Inténtalo de nuevo."}};
 /* FREE vs PRO. The code is checked in the browser and the unlock is saved only in this browser. */
-const BUY_URL = "https://buy.stripe.com/fZufZg2DZ3OD4UK3fO0Jq0j", PRO_CODES = ["GITUP"];
+const BUY_URL = "https://buy.stripe.com/3cI9ASa6r4SH3QG17G0Jq0l", PRO_CODES = ["GITUP"];
 const validCode = c => PRO_CODES.includes(String(c || "").trim().toUpperCase());
 const ga = (n, p) => { try { gtag("event", n, p || {}); } catch {} };
 let proPending = null, toastT;
