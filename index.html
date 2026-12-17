@@ -141,6 +141,12 @@ body.free #fill::after{content:"PRO";margin-left:8px;padding:1px 7px;border-radi
 <label class="chk ghonly"><input type="checkbox" id="remember"><span data-ui="remember">Remember the token on this device (otherwise it is forgotten when you close the tab)</span></label>
 <label for="address" id="addrlabel">Page address = GitHub repository name (optional)</label><input id="address" maxlength="50" autocapitalize="none" placeholder="cafe-central"><small id="suffix">your-username.github.io/</small>
 <small id="addrhint">Leave blank to use your business name. After clicking Publish, the first GitHub Pages build usually takes ~30–60 seconds.</small>
+<label class="chk"><input type="checkbox" id="pwa" checked><span data-ui="pwa">Installable app (PWA)</span></label>
+<small id="pwanote" data-ui="pwaNote" style="display:block;margin:4px 0 0;color:#566074;font-size:.82rem;line-height:1.4">Visitors can add your page to their home screen and open it offline.</small>
+<label for="logoBtn" data-ui="logoLabel">Logo for the app icon (optional)</label>
+<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button type="button" id="logoBtn" class="alt" data-ui="logoBtn" style="width:auto;padding:9px 16px">Upload logo</button><img id="logoThumb" alt="" hidden width="44" height="44" style="border-radius:10px;border:1px solid #cbd3e0;object-fit:contain;background:#fff"><button type="button" id="logoX" class="alt" data-ui="remove" hidden style="width:auto;padding:9px 16px">Remove</button></div>
+<input type="file" id="logoFile" accept="image/*" hidden>
+<small data-ui="logoNote" style="display:block;margin:4px 0 0;color:#566074;font-size:.82rem;line-height:1.4">Used as the home-screen icon of your installable app. Without a logo, Gitup uses your first photo, or the first letter of your name on your accent colour.</small>
 <p id="pubmsg" role="status"></p>
 <div class="pubrow" id="pubhost" role="group"><button id="pub" type="button" data-ui="pub">Publish to my GitHub</button><button id="npub" type="button" data-ui="npub">Publish to my Netlify</button><button id="vpub" type="button" data-ui="vpub">Publish to my Vercel</button></div>
 <button id="zip" class="alt" data-ui="zip">Download ZIP</button>
@@ -1327,7 +1333,7 @@ function yogaPage(o) {
   <\/script></body></html>`;
 }
 
-function page(live) {
+function pageRaw(live) {
   const v = id => esc($(id).value.trim()), es = $("lang").value === "es";
   const c = $("color").value, wa = $("wa").value.replace(/\D/g,""), fg = lum(c) > .45 ? "#111" : "#fff";
   const tpl = CSS[$("tpl").value] && (isPro() || FREE_TPLS.includes($("tpl").value)) ? $("tpl").value : "classic";
@@ -1406,6 +1412,34 @@ ${v("addr")?`<p style="text-align:center">📍 ${v("addr")}</p>`:""}
 ${live?'<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")<\/script>':""}
 </body></html>`;
 }
+/* ---------- Install bar for every published design (same as Pop) ---------- */
+const installBar = (es, a, fg) => `<style>#install[hidden],#install [hidden]{display:none!important}</style><div id="install" hidden style="position:sticky;bottom:0;z-index:9;display:flex;gap:8px;align-items:center;justify-content:center;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:${a};color:${fg};font:700 15px/1.35 system-ui,sans-serif;text-align:center">
+<button type="button" id="installGo" hidden style="font:inherit;border:2px solid currentColor;border-radius:99px;padding:9px 18px;background:none;color:inherit;cursor:pointer">📲 ${es ? "Instalar app" : "Install app"}</button>
+<span id="installIos" hidden>📲 ${es ? "Instálala: toca Compartir y «Añadir a pantalla de inicio»." : "Install it: tap Share, then Add to Home Screen."}</span>
+<button type="button" id="installX" aria-label="${es ? "Cerrar" : "Close"}" style="font:inherit;border:0;background:none;color:inherit;cursor:pointer;padding:6px 10px">✕</button></div>
+<script>
+(function () {
+  var box = document.getElementById("install"), go = document.getElementById("installGo"), ask = null;
+  var app = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  function hide() { box.hidden = true; box.style.display = "none"; try { sessionStorage.setItem("installHidden", "1"); } catch (e) {} }
+  try { if (sessionStorage.getItem("installHidden")) { hide(); } } catch (e) {}
+  document.getElementById("installX").onclick = hide;
+  if (app) return;
+  addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); ask = e; try { if (sessionStorage.getItem("installHidden")) return; } catch (x) {} box.style.display = "flex"; box.hidden = go.hidden = false; });
+  go.onclick = function () { if (ask) { ask.prompt(); if (ask.userChoice) ask.userChoice.then(hide, hide); else hide(); } ask = null; };
+  addEventListener("appinstalled", hide);
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent)) { try { if (sessionStorage.getItem("installHidden")) return; } catch (x) {} box.style.display = "flex"; box.hidden = document.getElementById("installIos").hidden = false; }
+})();
+<\/script>`;
+/* Every template goes through here, so all designs get the bar; only the published page, never the preview */
+function page(live) {
+  let html = pageRaw(live);
+  if (!live) return html;
+  if (!$("pwa").checked) return html.replace(/<link rel="manifest"[^>]*>/g, "").replace(/if\("serviceWorker" in navigator\)navigator\.serviceWorker\.register\("sw\.js"\);?/g, "");
+  const c = $("color").value, fg = lum(c) > .45 ? "#111" : "#fff", i = html.lastIndexOf("</body>");
+  const bar = installBar($("lang").value === "es", c, fg);
+  return i < 0 ? html + bar : html.slice(0, i) + bar + "\n" + html.slice(i);
+}
 function markTpl() {
   document.querySelectorAll(".tp").forEach(b => b.classList.toggle("on", b.dataset.t === $("tpl").value));
   $("tpls").style.setProperty("--acc", $("color").value);
@@ -1447,7 +1481,7 @@ function checkLinks() {
 const preview = force => { try { drawView(page(false), force === true); checkLinks(); return true; } catch (e) { console.error(e); toast(tr("prevfail")); return false; } };
 
 /* update on typing, and again on change/blur (covers paste, autofill and some phone keyboards that skip "input") */
-for (const ev of ["input", "change", "focusout"]) document.querySelector("section").addEventListener(ev, e => { if (e.target.id !== "files") preview(); });
+for (const ev of ["input", "change", "focusout"]) document.querySelector("section").addEventListener(ev, e => { if (e.target.id !== "files" && e.target.id !== "logoFile") preview(); });
 $("refresh").onclick = () => { if (preview(true)) toast(tr("refreshed")); };
 async function shrink(file) {
   const img = await createImageBitmap(file), k = Math.min(1, 1000 / Math.max(img.width, img.height));
@@ -1542,20 +1576,59 @@ $("fill").onclick = async () => {
   showCands(list, q); say(tr("pickone"));
 };
 
-async function icon(size) {
-  const cv = document.createElement("canvas"); cv.width = cv.height = size;
+/* optional own logo for the app icon (256px PNG data URL) */
+let logo = "";
+async function toPng(blob) {
+  const img = await createImageBitmap(blob), k = 256 / Math.max(img.width, img.height);
+  const w = Math.max(1, Math.round(img.width * k)), h = Math.max(1, Math.round(img.height * k));
+  const cv = document.createElement("canvas"); cv.width = cv.height = 256;
+  cv.getContext("2d").drawImage(img, (256 - w) / 2, (256 - h) / 2, w, h);
+  return cv.toDataURL("image/png");
+}
+function setLogo(data) { logo = data || ""; $("logoThumb").hidden = $("logoX").hidden = !logo; if (logo) $("logoThumb").src = logo; else $("logoThumb").removeAttribute("src"); }
+$("logoBtn").onclick = () => $("logoFile").click();
+$("logoFile").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try { setLogo(await toPng(f)); } catch { say(tr("badphoto")); }
+};
+$("logoX").onclick = () => setLogo("");
+const hex2rgb = h => [1,3,5].map(i => parseInt(h.slice(i,i+2),16));
+const mixHex = (h, to, k) => "#" + hex2rgb(h).map((v,i) => Math.round(v + (to[i]-v)*k).toString(16).padStart(2,"0")).join("");
+/* kind: "any" = rounded icon, "maskable" = full-bleed with a wide safe margin, "apple" = full-bleed (iOS rounds it itself) */
+async function icon(size, kind = "any") {
+  const S = size, a = $("color").value, fg = lum(a) > .45 ? "#111" : "#fff";
+  const cv = document.createElement("canvas"); cv.width = cv.height = S;
   const x = cv.getContext("2d");
-  x.fillStyle = $("color").value; x.fillRect(0,0,size,size);
+  const rr = (px, py, w, h, r) => { x.beginPath(); x.moveTo(px+r,py); x.arcTo(px+w,py,px+w,py+h,r); x.arcTo(px+w,py+h,px,py+h,r); x.arcTo(px,py+h,px,py,r); x.arcTo(px,py,px+w,py,r); x.closePath(); };
+  const safe = kind === "maskable";
+  x.save();
+  if (kind === "any") { rr(0, 0, S, S, S * .22); x.clip(); }
+  const g = x.createLinearGradient(0, 0, S, S);
+  g.addColorStop(0, mixHex(a, [255,255,255], .3)); g.addColorStop(1, mixHex(a, [0,0,0], .14));
+  x.fillStyle = g; x.fillRect(0, 0, S, S);
+  const glow = x.createRadialGradient(S * .3, S * .2, 0, S * .3, S * .2, S * .75);
+  glow.addColorStop(0, "rgba(255,255,255,.38)"); glow.addColorStop(1, "rgba(255,255,255,0)");
+  x.fillStyle = glow; x.fillRect(0, 0, S, S);
+  x.restore();
   let drawn = false;
-  if (photos[0]) try { // the first photo (the Instagram profile picture after an import), centred and cropped square
+  if (logo) try { // own logo on a white tile, inside the safe area of round masks
+    const img = await createImageBitmap(await (await fetch(logo)).blob());
+    const T = S * (safe ? .5 : .62), o = (S - T) / 2;
+    x.save(); x.shadowColor = "rgba(0,0,0,.22)"; x.shadowBlur = S * .04; x.shadowOffsetY = S * .015;
+    rr(o, o, T, T, T * .22); x.fillStyle = "rgba(255,255,255,.97)"; x.fill(); x.restore();
+    const pad = T * .12; x.drawImage(img, o + pad, o + pad, T - pad * 2, T - pad * 2); drawn = true;
+  } catch {}
+  if (!drawn && photos[0]) try { // the first photo (the Instagram profile picture after an import), centred and cropped square
     const img = await createImageBitmap(await (await fetch(photos[0])).blob());
-    const k = Math.max(size/img.width, size/img.height), w = img.width*k, h = img.height*k;
-    x.drawImage(img, (size-w)/2, (size-h)/2, w, h); drawn = true;
+    const k = Math.max(S/img.width, S/img.height), w = img.width*k, h = img.height*k;
+    x.drawImage(img, (S-w)/2, (S-h)/2, w, h); drawn = true;
   } catch {}
   if (!drawn) {
-    x.fillStyle = "#fff"; x.font = `bold ${size*.55}px system-ui`;
-    x.textAlign = "center"; x.textBaseline = "middle";
-    x.fillText(bizName()[0].toUpperCase(), size/2, size/2);
+    const letter = ((bizName().match(/[\p{L}\p{N}]/u) || ["G"])[0]).toUpperCase();
+    x.save(); x.font = `800 ${Math.round(S * (safe ? .4 : .52))}px system-ui,sans-serif`; x.textAlign = "center";
+    x.shadowColor = "rgba(0,0,0,.2)"; x.shadowBlur = S * .03; x.shadowOffsetY = S * .012; x.fillStyle = fg;
+    const m = x.measureText(letter); x.fillText(letter, S / 2, S / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
+    x.restore();
   }
   return cv.toDataURL("image/png").split(",")[1];
 }
@@ -1597,18 +1670,22 @@ async function build() {
   add("index.html", page(true));
   photos.forEach((p,i) => add(`photo${i}.jpg`, bin(p.split(",")[1])));
   for (const s of [192,512]) add(`icon-${s}.png`, bin(await icon(s)));
-  add("apple-touch-icon.png", bin(await icon(180)));
+  const pwaOn = $("pwa").checked;
+  if (pwaOn) add("icon-maskable-512.png", bin(await icon(512, "maskable")));
+  add("apple-touch-icon.png", bin(await icon(180, "apple")));
   add("og.jpg", bin(await ogImage()));
   add("robots.txt", "User-agent: *\nAllow: /\n" + (SITE_URL ? `Sitemap: ${SITE_URL}/sitemap.xml\n` : ""));
   if (SITE_URL) add("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${SITE_URL}/</loc><lastmod>${new Date().toISOString().slice(0,10)}</lastmod></url></urlset>\n`);
-  add("manifest.webmanifest", JSON.stringify({name, short_name:name.slice(0,12), start_url:"./", display:"standalone", background_color:"#f8fbff", theme_color:$("color").value,
-    icons:[192,512].map(s => ({src:`icon-${s}.png`, sizes:`${s}x${s}`, type:"image/png"}))}));
+  if (pwaOn) {
+  add("manifest.webmanifest", JSON.stringify({name, short_name:name.slice(0,12), id:"./", start_url:"./", scope:"./", display:"standalone", background_color:"#f8fbff", theme_color:$("color").value,
+    icons:[192,512].map(s => ({src:`icon-${s}.png`, sizes:`${s}x${s}`, type:"image/png", purpose:"any"})).concat([{src:"icon-maskable-512.png", sizes:"512x512", type:"image/png", purpose:"maskable"}])}));
   const files = ["./","index.html","manifest.webmanifest",...photos.map((_,i)=>`photo${i}.jpg`)];
   // Network first, so updates show up; cache only for offline use
   add("sw.js", `const C="v${ver}";
 self.addEventListener("install",e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(${JSON.stringify(files)})))});
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n!==C).map(n=>caches.delete(n))))));
 self.addEventListener("fetch",e=>{if(e.request.method==="GET")e.respondWith(fetch(e.request).catch(()=>caches.match(e.request)))});`);
+  }
   return out;
 }
 const ready = () => true;
@@ -1817,12 +1894,12 @@ const hostedAt = () => location.origin + location.pathname.replace(/index\.html$
 const onNetlifyUrl = () => hostedAt().replace(/\/$/, "") === NL_REDIRECT;
 const onVercelUrl = () => hostedAt().replace(/\/?$/, "/") === VC_REDIRECT;
 const GU_FIELDS = ["name","bio","services","hours","gsrc","tel","wa","addr","maps","rating","reviews","color","lang","address","tpl","btype","web","ig","fb"];
-const saveDraft = () => store("sessionStorage", GU.draft, JSON.stringify({v: GU_FIELDS.map(f => $(f).value), photos})); /* null when the browser refuses (too big) */
+const saveDraft = () => store("sessionStorage", GU.draft, JSON.stringify({v: GU_FIELDS.map(f => $(f).value), photos, pwa: $("pwa").checked, logo})); /* null when the browser refuses (too big) */
 function restoreDraft() {
   try {
     const d = JSON.parse(store("sessionStorage", GU.draft)); store("sessionStorage", GU.draft, null);
     GU_FIELDS.forEach((f,i) => { if (d.v[i] !== undefined) $(f).value = f === "btype" && LEGACY[d.v[i]] ? LEGACY[d.v[i]] : d.v[i]; });
-    photos = d.photos || []; typeManual = !!$("btype").value; colorTouched = true;
+    photos = d.photos || []; $("pwa").checked = d.pwa !== false; setLogo(d.logo || ""); typeManual = !!$("btype").value; colorTouched = true;
     applyLang(); markTpl(); preview();
   } catch {}
 }
@@ -2009,7 +2086,7 @@ const FLAG = {
 es:`<svg viewBox="0 0 750 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="750" height="500" fill="#c60b1e"/><rect y="125" width="750" height="250" fill="#ffc400"/></svg>`,
 en:`<svg viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="60" height="30" fill="#012169"/><path d="M0 0L60 30M60 0L0 30" stroke="#fff" stroke-width="6"/><path d="M0 0L60 30M60 0L0 30" stroke="#c8102e" stroke-width="3"/><path d="M30 0V30M0 15H60" stroke="#fff" stroke-width="10"/><path d="M30 0V30M0 15H60" stroke="#c8102e" stroke-width="6"/></svg>`};
 const UI = {
-en:{credit:'© 2026 · Made by <a href="https://easylandx.github.io" target="_blank" rel="noopener">easylandx</a>',goproT:"See what Gitup Pro unlocks",activeT:"Your Pro features are unlocked on this device",upTitle:"⭐ Gitup Pro",upClose:"Close",upIntro:"Pro unlocks:",
+en:{pwa:"Installable app (PWA)",pwaNote:"Visitors can add your page to their home screen and open it offline.",logoLabel:"Logo for the app icon (optional)",logoBtn:"Upload logo",remove:"Remove",logoNote:"Used as the home-screen icon of your installable app. Without a logo, Gitup uses your first photo, or the first letter of your name on your accent colour.",credit:'© 2026 · Made by <a href="https://easylandx.github.io" target="_blank" rel="noopener">easylandx</a>',goproT:"See what Gitup Pro unlocks",activeT:"Your Pro features are unlocked on this device",upTitle:"⭐ Gitup Pro",upClose:"Close",upIntro:"Pro unlocks:",
 upList:"<li><b>All 6 templates</b> (Classic and Soft are free).</li><li><b>Up to 8 photos</b> (3 are free).</li><li><b>Fill from Google</b>: import name, hours, phone, reviews and photos in one tap.</li>",
 upBuy:"Get Gitup Pro",upHave:"Already have an unlock code?",upGo:"Activate",upPh:"CODE",upNote:"Your unlock is saved in this browser only, so on another browser or device enter your code again.",
 f_tpl:"The Bold, Elegant, Dark and Gallery templates are Pro features.",f_photos:"Using more than 3 photos is a Pro feature.",f_fill:"Fill from Google is a Pro feature.",
@@ -2021,7 +2098,7 @@ badphoto:"One photo could not be read. Try JPG or PNG.",noworker:"Google import 
 done:n=>`Done, ${n} photos added. Check every field before publishing.`,fillfail:"Could not find that business. Try the name and city, or find it on Google Maps and paste the link.",zipdone:"ZIP downloaded. Unzip it and upload the files to GitHub or to any web host",ghuser:"Your GitHub username",userhint:"Just your GitHub handle (for example, octocat), not a full GitHub URL or email address.",ghtoken:"GitHub fine-grained token",tokhint:`Create it at <a href="https://github.com/settings/tokens?type=beta" target="_blank" rel="noopener">github.com/settings/tokens?type=beta</a>. Choose <b>All repositories</b> and give it <b>Read and write</b> access to <b>Administration</b>, <b>Contents</b> and <b>Pages</b> (leave <b>Metadata</b> on Read-only). The token stays in this browser and is only sent to GitHub.`,remember:"Remember the token on this device (otherwise it is forgotten when you close the tab)",userph:"your-username",needuser:"Enter your GitHub username first.",needtoken:"Paste your GitHub token first (see the note under the token field).",badtoken:"GitHub did not accept that token. Check that it has not expired and that you copied all of it.",mismatch:n=>`That token belongs to the GitHub user "${n}", not to the username you typed.`,noperm:"GitHub refused the action: the token needs Read and write access to Administration, Contents and Pages, for all repositories.",prep:"Preparing your site…",busy:"Publishing…",live:"Your site is published:",ghrepo:"View the repository on GitHub",ghnote:"The first GitHub Pages build can take about 30–60 seconds. If the page is not there yet, wait a moment and refresh.",building:"Publishing… GitHub Pages is building your site (usually 30–60 seconds).",taken:"That repository name is not available. Try another address.",private:"That repository is private, and GitHub Pages could not be turned on for it. Make it public on GitHub, or use another page address.",npub:"Publish to my Netlify",vpub:"Publish to my Vercel",pubas:"Publish to",addressH:"Page address (optional)",addrhintH:"Leave blank to use your business name. The site is created in your own account and updated when you publish again from the same address.",hosted:"Publishing to Netlify or Vercel only works from the Gitup page:",toobig:"The photos are too big to keep while you sign in. Use fewer or smaller photos, or download the ZIP.",nauth:"The sign-in was cancelled or did not match. Please try again.",makepublic:"Make it public if it is private",manage:"Manage the site on Netlify",vmanage:"Manage the site on Vercel",takenH:"That page address is not available. Try another one.",replaceV:n=>`Your Vercel account already has a project called "${n}". Replace its website files?`,phns:"Publishing to Netlify or Vercel",
 phn:`<ol><li>Press <b>Publish to my Netlify</b> or <b>Publish to my Vercel</b>. You do not need a token: you sign in on the host and allow access.</li><li><b>Netlify:</b> log in (free) and allow access. Gitup creates the site in your account at <b>page-address.netlify.app</b>. New accounts may keep it private: use the link shown after publishing to make it public.</li><li><b>Vercel:</b> sign up or log in, allow access to <b>all projects</b>, and you come back here to publish at <b>page-address.vercel.app</b>. Vercel's free Hobby plan is for non-commercial use only, so a business site needs a paid plan.</li><li>To update the site, change the fields and publish again from the same browser and the same <b>Page address</b>.</li></ol>`,
 perr:"Publishing failed. Please try again."},
-es:{credit:'© 2026 · Creado por <a href="https://easylandx.github.io" target="_blank" rel="noopener">easylandx</a>',goproT:"Mira qué desbloquea Gitup Pro",activeT:"Tus funciones Pro están desbloqueadas en este dispositivo",upTitle:"⭐ Gitup Pro",upClose:"Cerrar",upIntro:"Pro desbloquea:",
+es:{pwa:"App instalable (PWA)",pwaNote:"Tus visitantes pueden añadir la web a su pantalla de inicio y abrirla sin conexión.",logoLabel:"Logo para el icono de la app (opcional)",logoBtn:"Subir logo",remove:"Quitar",logoNote:"Se usa como icono en la pantalla de inicio. Sin logo, Gitup usa tu primera foto o la inicial de tu nombre sobre tu color de acento.",credit:'© 2026 · Creado por <a href="https://easylandx.github.io" target="_blank" rel="noopener">easylandx</a>',goproT:"Mira qué desbloquea Gitup Pro",activeT:"Tus funciones Pro están desbloqueadas en este dispositivo",upTitle:"⭐ Gitup Pro",upClose:"Cerrar",upIntro:"Pro desbloquea:",
 upList:"<li><b>Las 6 plantillas</b> (Clásica y Suave son gratis).</li><li><b>Hasta 8 fotos</b> (3 son gratis).</li><li><b>Rellenar desde Google</b>: importa nombre, horario, teléfono, opiniones y fotos con un toque.</li>",
 upBuy:"Conseguir Gitup Pro",upHave:"¿Ya tienes un código de desbloqueo?",upGo:"Activar",upPh:"CÓDIGO",upNote:"Tu desbloqueo se guarda solo en este navegador, así que en otro navegador o dispositivo vuelve a escribir tu código.",
 f_tpl:"Las plantillas Atrevida, Elegante, Oscura y Galería son funciones Pro.",f_photos:"Usar más de 3 fotos es una función Pro.",f_fill:"Rellenar desde Google es una función Pro.",
