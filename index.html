@@ -594,6 +594,121 @@ ${live ? 'if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.j
 <\/script>
 </body></html>`;
 }
+/* ===== Sport, gym or training: pilates-studio design (from pilates.html), filled with the form's fields, colour and template ===== */
+function fitnessPage(o) {
+  const {es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp, ig, fb, web} = o;
+  const T = (a, b) => es ? a : b, P = TPLS[tpl], dark = lum(P.bg) < .2, bt = TYPES.fitness;
+  const lines = id => $(id).value.split("\n").map(x => x.trim()).filter(Boolean);
+  const svc = lines("services").map(x => { const m = x.match(/^(.+?)\s+[-–—]\s+([^-–—]*\d[^-–—]*)$/); return m ? [m[1], m[2]] : [x, ""]; });
+  const hrs = lines("hours"), addr = $("addr").value.trim(), bio = $("bio").value.trim(), rate = $("rating").value.trim();
+  const revs = lines("reviews").map(x => { const m = x.match(/^([^:]{2,40}):\s*(.+)$/); return m ? [m[1], m[2]] : ["", x]; });
+  const extras = photos.slice(1).map((p, i) => src(p, i + 1));
+  const waUrl = m => "https://wa.me/" + wa + "?text=" + encodeURIComponent(m);
+  const hello = T("Hola, quisiera reservar una clase en ", "Hi, I'd like to book a class at ") + name + ".";
+  const rm = rate.match(/^\s*(\d(?:[.,]\d)?)\s*(?:[·|\-–]\s*(.+))?$/);
+  const al = lum(c) > .25 ? c : `color-mix(in srgb,${c} 50%,#fff)`;
+  const ctaHref = wa ? waUrl(hello) : tel ? "tel:" + tel : "";
+  const ctaTxt = wa ? bt.cta[es ? 0 : 1] : T("Llamar", "Call");
+  const ctaExt = wa ? ' target="_blank" rel="noopener"' : "";
+  const cta = ctaHref ? `<a class="btn" href="${esc(ctaHref)}"${ctaExt}>${ctaTxt}</a>` : "";
+  const ext = (h, t, cls = "") => `<a class="btn ghost${cls}" href="${esc(h)}" target="_blank" rel="noopener">${esc(t)}</a>`;
+  const tag = bio.length > 240 ? bio.slice(0, 239).replace(/\s+\S*$/, "") + "…" : bio;
+  const priced = svc.find(s => s[1]);
+  const chipTxt = rm ? `★ ${rm[1]}${rm[2] ? " · " + rm[2] + (/^[\d.,\s]+$/.test(rm[2]) ? T(" reseñas", " reviews") : "") : ""}` : rate ? "★ " + rate : "";
+  const facts = [priced ? `${priced[0]}: ${priced[1]}` : "", hrs[0] || "", addr].filter(Boolean).slice(0, 3);
+  const aboutImg = bio.length > 240 ? extras[0] : "";
+  const gl = extras.slice(aboutImg ? 1 : 0);
+  const im = (u, cls = "") => `<img${cls ? ` class="${cls}"` : ""} src="${u}" alt="${esc(name)}" loading="lazy">`;
+  const S = [];
+  if (bio.length > 240) S.push({id: "sobre", body: `<div class="split${aboutImg ? "" : " one"}">${aboutImg ? im(aboutImg) : ""}<div><h2>${T("Sobre ", "About ")}${esc(name)}</h2><p class="lead bio">${esc(bio)}</p></div></div>`});
+  if (svc.length) S.push({id: "clases", cls: "alt", body: `<h2>${bt.svcH[es ? 0 : 1]}</h2><div class="cards" style="margin-top:28px">${svc.map(([n, p]) => `<article class="card"><h3>${esc(n)}</h3><div class="tags">${p ? `<span class="tag">${esc(p)}</span>` : ""}${wa ? `<a class="res" href="${esc(waUrl(hello + "\n" + T("Clase: ", "Class: ") + n))}" target="_blank" rel="noopener">${T("Reservar", "Book")} →</a>` : ""}</div></article>`).join("")}</div>`});
+  if (gl.length) S.push({id: "estudio", body: `<h2>${T("Galería", "Gallery")}</h2><div style="margin-top:28px">${gl.length >= 3 ? `<div class="gal">${im(gl[0], "a")}${im(gl[1], "b")}${im(gl[2], "c")}</div>${gl.length > 3 ? `<div class="gal2" style="margin-top:14px">${gl.slice(3).map(u => im(u)).join("")}</div>` : ""}` : `<div class="gal2">${gl.map(u => im(u)).join("")}</div>`}</div>`});
+  if (hrs.length) S.push({id: "horario", cls: "sand", body: `<h2>${bt.hrsH[es ? 0 : 1]}</h2><div class="sched" style="margin-top:28px">${hrs.map(x => `<p>${esc(x)}</p>`).join("")}</div>`});
+  if (revs.length || rate) S.push({id: "opiniones", cls: "alt", body: `<h2>${T("Opiniones", "What clients say")}</h2>${chipTxt ? `<p class="rate">${esc(chipTxt)}</p>` : ""}${revs.length ? `<div class="quotes" style="margin-top:28px">${revs.map(([n, t]) => `<blockquote>“${esc(t)}”${n ? `<cite>${esc(n)}</cite>` : ""}</blockquote>`).join("")}</div>` : ""}`});
+  const navL = [["sobre", T("Sobre nosotros", "About")], ["clases", bt.svcH[es ? 0 : 1].split(" ")[0]], ["estudio", T("Galería", "Gallery")], ["horario", T("Horario", "Schedule")], ["opiniones", T("Opiniones", "Reviews")]].filter(([id]) => S.some(s => s.id === id));
+  const steps = bt.st.s[es ? 0 : 1];
+  const secs = S.map(s => `<section id="${s.id}"${s.cls ? ` class="${s.cls}"` : ""}><div class="wrap">${s.body}</div></section>`).join("\n");
+  const flo = wa ? `<a class="wa" href="${esc(waUrl(hello))}" target="_blank" rel="noopener" aria-label="WhatsApp">💬</a>` : tel ? `<a class="wa call" href="tel:${tel}" aria-label="${T("Llamar", "Call")}">📞</a>` : "";
+  return `<!doctype html><html lang="${es ? "es" : "en"}"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>${esc(title)}</title>${seo}<meta name="theme-color" content="${c}">
+${live ? '<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">' : ""}
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root{--b:${P.bg};--n:${P.ink};--w:${dark ? "color-mix(in srgb,#fff 7%," + P.bg + ")" : "#fff"};--a:${c};--af:${fg};--al:${al};--at:color-mix(in srgb,${c} 62%,${P.ink});--mist:color-mix(in srgb,${c} 15%,${P.bg});--sand:${dark ? `color-mix(in srgb,${c} 9%,${P.bg})` : `color-mix(in srgb,${c} 10%,#E6DDCE)`};--mute:color-mix(in srgb,${P.ink} 64%,${P.bg});--ln:color-mix(in srgb,${P.ink} 20%,${P.bg});--dk:${dark ? "#000" : `color-mix(in srgb,${c} 20%,#0c100d)`};--dt:#f6f3ec;--dm:rgba(246,243,236,.76)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{font-family:Figtree,system-ui,"Segoe UI",Arial,sans-serif;background:var(--b);color:var(--n);line-height:1.65;overflow-x:clip;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+img{display:block;max-width:100%}a{color:inherit}
+h1,h2,h3,.price,blockquote,.sched p{font-family:'Instrument Serif',Georgia,serif;font-weight:400;line-height:1.05;letter-spacing:-.01em;overflow-wrap:anywhere}
+.wrap{width:100%;max-width:1120px;margin-inline:auto;padding-inline:22px}
+section{padding-block:84px}.alt{background:var(--mist)}.sand{background:var(--sand)}
+h2{font-size:clamp(2.3rem,6vw,3.8rem);margin-bottom:16px;max-width:18ch}
+.lead{max-width:54ch;color:var(--mute);margin-bottom:36px;font-size:1.08rem}.bio{white-space:pre-line}
+:focus-visible{outline:3px solid var(--at);outline-offset:3px}
+.btn{display:inline-block;background:var(--a);color:var(--af);text-decoration:none;font:600 1rem Figtree,sans-serif;border:1.5px solid var(--a);border-radius:999px;padding-block:14px;padding-inline:28px;cursor:pointer;text-align:center}
+.btn.ghost{background:transparent;color:var(--n);border-color:var(--n)}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+.nav{position:sticky;top:0;z-index:50;background:var(--b);background:color-mix(in srgb,var(--b) 90%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--ln);padding-top:env(safe-area-inset-top,0px)}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;height:64px}
+.logo{font:400 1.7rem 'Instrument Serif',Georgia,serif;text-decoration:none;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.links{display:none;gap:26px;font-weight:500;font-size:.95rem}.links a{text-decoration:none}
+@media(min-width:820px){.links{display:flex}}
+.nav .btn{padding-block:9px;padding-inline:20px;font-size:.92rem;flex:none}
+.hero{padding-block:64px 40px}
+h1{font-size:clamp(2.8rem,9vw,6.2rem);max-width:14ch;margin-bottom:24px}
+.hero .lead{font-size:1.2rem;margin-bottom:28px}
+.heroimg{position:relative;margin-top:44px}
+.heroimg img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:28px}
+@media(min-width:760px){.heroimg img{aspect-ratio:16/8}}
+.chip{position:absolute;left:16px;bottom:16px;background:var(--b);border-radius:999px;padding-block:10px;padding-inline:20px 18px;font-weight:600;font-size:.95rem;display:flex;align-items:center;gap:10px}
+.chip::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--a)}
+.facts{display:grid;gap:18px;margin-top:36px}
+@media(min-width:760px){.facts{grid-template-columns:repeat(${Math.max(facts.length, 1)},1fr);gap:28px}}
+.facts p{border-top:1.5px solid var(--n);padding-top:12px;font-weight:500;overflow-wrap:anywhere}
+.split{display:grid;gap:44px;align-items:center}
+@media(min-width:860px){.split:not(.one){grid-template-columns:.85fr 1.15fr;gap:72px}}
+.split img{width:100%;max-width:460px;aspect-ratio:4/5;object-fit:cover;border-radius:24px;margin-inline:auto}
+.cards{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
+.card{background:var(--w);border-radius:24px;padding:26px;display:flex;flex-direction:column;gap:10px}
+.card h3{font-size:1.9rem}
+.tags{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:10px}
+.tag{background:var(--mist);border-radius:999px;padding-block:3px;padding-inline:12px;font-size:.9rem;font-weight:600}
+.card .res{font-weight:600;text-decoration:none;color:var(--at);margin-left:auto}
+.gal{display:grid;gap:14px}.gal img,.gal2 img{width:100%;height:100%;object-fit:cover;border-radius:22px}
+.gal .a{aspect-ratio:3/2}.gal .b{aspect-ratio:1}.gal .c{aspect-ratio:3/2}
+.gal2{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.gal2 img{aspect-ratio:4/3}
+@media(min-width:760px){.gal{grid-template-columns:2fr 1fr}.gal .b{aspect-ratio:auto}.gal .c{grid-column:1/-1;aspect-ratio:21/9}}
+.sched p{border-top:1.5px solid var(--n);padding-block:16px;font-size:1.7rem;max-width:760px}.sched p:last-child{border-bottom:1.5px solid var(--n)}
+.rate{font:400 2.4rem 'Instrument Serif',Georgia,serif;color:var(--at)}
+.quotes{display:grid;gap:18px}@media(min-width:860px){.quotes{grid-template-columns:repeat(3,1fr)}}
+blockquote{background:var(--b);border-radius:26px;padding:30px;font-size:1.55rem;line-height:1.2}
+blockquote cite{display:block;margin-top:16px;font:600 .92rem Figtree,sans-serif;font-style:normal;color:var(--mute)}
+.cta{background:var(--dk);color:var(--dt);border-radius:36px;padding-block:64px;padding-inline:26px;text-align:center}
+.cta h2{margin-inline:auto;max-width:14ch}.cta .lead{margin-inline:auto;color:var(--dm)}
+.cta .row{justify-content:center;margin-bottom:22px}
+.cta .btn{background:var(--al);color:#111;border-color:var(--al)}.cta .btn.ghost{background:transparent;color:var(--dt);border-color:var(--dt)}
+.cta small{color:var(--dm);font-size:.95rem;display:block}.cta :focus-visible{outline-color:var(--al)}
+footer{padding-block:36px 110px;text-align:center;color:var(--mute);font-size:.92rem}footer a{color:var(--at)}footer p+p{margin-top:8px}
+.wa{position:fixed;right:calc(16px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:60;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-size:1.5rem;text-decoration:none;background:#25D366;box-shadow:0 4px 14px rgba(0,0,0,.22)}.wa.call{background:var(--a)}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style></head><body>
+<header class="nav"><div class="wrap"><a class="logo" href="#top">${esc(name)}</a>${navL.length ? `<nav class="links">${navL.map(([id, t]) => `<a href="#${id}">${esc(t)}</a>`).join("")}</nav>` : ""}${cta}</div></header>
+<main id="top">
+<section class="hero"><div class="wrap"><h1>${esc(name)}</h1>${tag ? `<p class="lead bio">${esc(tag)}</p>` : ""}<div class="row">${cta}${svc.length ? `<a class="btn ghost" href="#clases">${T("Ver clases", "See classes")}</a>` : ""}</div>
+${photos[0] ? `<div class="heroimg"><img src="${src(photos[0], 0)}" alt="${esc(name)}">${chipTxt ? `<span class="chip">${esc(chipTxt)}</span>` : ""}</div>` : ""}
+${facts.length ? `<div class="facts">${facts.map(f => `<p>${esc(f)}</p>`).join("")}</div>` : ""}</div></section>
+${secs}
+<section id="reserva" style="padding-top:0"><div class="wrap"><div class="cta"><h2>${bt.st.h[es ? 0 : 1]}</h2><p class="lead">${steps.map(esc).join(" → ")}</p>
+<div class="row">${cta}${tel && wa ? `<a class="btn ghost" href="tel:${tel}">${T("Llamar", "Call")}</a>` : ""}${mp ? ext(mp, T("Cómo llegar", "Get directions")) : ""}${ig ? ext(ig, "Instagram") : ""}${fb ? ext(fb, "Facebook") : ""}${web ? ext(web, T("Web", "Website")) : ""}</div>
+${addr ? `<small>${esc(addr)}</small>` : ""}${tel ? `<small><a href="tel:${tel}" style="color:var(--al)">${esc($("tel").value)}</a></small>` : ""}</div></div></section>
+</main>
+<footer><div class="wrap"><p><a href="https://easylandx.github.io/git/?utm_source=madewith&amp;utm_medium=footer&amp;utm_content=${slug()}" target="_blank" rel="noopener">Made with Gitup</a></p></div></footer>
+${flo}
+${live ? '<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")<\/script>' : ""}
+</body></html>`;
+}
 function page(live) {
   const v = id => esc($(id).value.trim()), es = $("lang").value === "es";
   const c = $("color").value, wa = $("wa").value.replace(/\D/g,""), fg = lum(c) > .45 ? "#111" : "#fff";
@@ -642,6 +757,7 @@ function page(live) {
 <script type="application/ld+json">${JSON.stringify(ld).replace(/</g,"\\u003c")}<\/script>` : "");
   if (bt && bt.k === "health") return healthPage({es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp: isUrl(mp) ? mp : "", ig, fb, web});
   if (bt && bt.k === "beauty") return beautyPage({es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp: isUrl(mp) ? mp : "", ig, fb, web});
+  if (bt && bt.k === "fitness") return fitnessPage({es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp: isUrl(mp) ? mp : "", ig, fb, web});
   if (bt && bt.k === "food") return cafePage({es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp: isUrl(mp) ? mp : "", ig, fb, web});
   return `<!doctype html><html lang="${es?"es":"en"}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
