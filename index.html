@@ -40,7 +40,7 @@ input[type=color]{height:46px;padding:4px;cursor:pointer}
 .tp.on{border-color:#1a73e8;box-shadow:0 0 0 3px #1a73e833}.tp i{display:block;position:relative;height:46px;border-radius:8px;margin-bottom:6px;border:1px solid #0001}
 .tp b,.tp u{position:absolute;left:12%;border-radius:4px}.tp b{top:22%;width:55%;height:7px;background:var(--ink)}.tp u{top:56%;width:72%;height:11px;background:var(--acc,#1a73e8)}
 details summary{color:#1a73e8;cursor:pointer;font-weight:600}#msg a,#pubmsg a{color:#1a73e8}#pubmsg{overflow-wrap:anywhere;font-weight:600;margin:12px 0 0}#pubmsg:empty{display:none}#pubmsg a{display:block}
-label{display:block;font-weight:600;margin:12px 0 4px}#suffix{display:block;margin:6px 0 0;overflow-wrap:anywhere}#addrhint{display:block;margin:4px 0 0;color:#566074;font-size:.82rem;line-height:1.4}
+label{display:block;font-weight:600;margin:12px 0 4px}#suffix{display:block;margin:6px 0 0;overflow-wrap:anywhere}#addrhint,#tokhint{display:block;margin:4px 0 0;color:#566074;font-size:.82rem;line-height:1.4}#tokhint:empty{display:none}#tokhint a{color:#1a73e8}label.chk{display:flex;gap:8px;align-items:flex-start;font-weight:400;font-size:.9rem;margin:8px 0 0;cursor:pointer}label.chk input{width:auto;flex:none;margin:3px 0 0;padding:0}details div[data-uih=php] ol{padding-left:1.2em;margin:8px 0}details div[data-uih=php] a{color:#1a73e8}
 input,textarea,select{width:100%;font:inherit;padding:11px;border:1px solid #bccbe0;border-radius:10px;background:#fff;color:inherit}
 button{width:100%;font:inherit;font-weight:700;padding:14px;margin-top:12px;border:0;border-radius:99px;background:var(--btn);color:#fff;text-shadow:0 1px 2px #0004;cursor:pointer}
 .pubrow{display:flex;flex-wrap:wrap;gap:0 10px}.pubrow button{flex:1 1 200px;width:auto}
@@ -123,12 +123,16 @@ body.free #fill::after{content:"PRO";margin-left:8px;padding:1px 7px;border-radi
 <label for="reviews" data-ui="reviews">Reviews to show, one per line (Name: text)</label><textarea id="reviews" rows="3"></textarea>
 <label for="files" data-ui="files">Photos (up to 8, the first is the cover)</label><input id="files" type="file" accept="image/*" multiple>
 <label for="lang" data-ui="lang">Language (app and website)</label><select id="lang"><option value="en">English</option><option value="es">Español</option></select>
-<label for="address" data-ui="address">Page address = GitHub repository name (optional)</label><input id="address" maxlength="50" autocapitalize="none" placeholder="cafe-central"><small id="suffix">easylandx.github.io/</small>
+<label for="ghuser" data-ui="ghuser">Your GitHub username</label><input id="ghuser" maxlength="39" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="octocat">
+<label for="ghtoken" data-ui="ghtoken">GitHub fine-grained token</label><input id="ghtoken" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…">
+<small id="tokhint" data-uih="tokhint"></small>
+<label class="chk"><input type="checkbox" id="remember"><span data-ui="remember">Remember the token on this device (otherwise it is forgotten when you close the tab)</span></label>
+<label for="address" data-ui="address">Page address = GitHub repository name (optional)</label><input id="address" maxlength="50" autocapitalize="none" placeholder="cafe-central"><small id="suffix">your-username.github.io/</small>
 <small id="addrhint" data-ui="addrhint">Leave blank to use your business name. After clicking Publish, the first GitHub Pages build usually takes ~30–60 seconds.</small>
 <p id="pubmsg" role="status"></p>
 <div class="pubrow"><button id="pub" type="button" data-ui="pub">Publish to my GitHub</button></div>
 <button id="zip" class="alt" data-ui="zip">Download ZIP</button>
-<details><summary data-ui="phs">Publishing help</summary><p data-uih="php">Gitup creates a public repository in the EasyLandX GitHub account (easylandx), uploads your site and turns on GitHub Pages. Your site will be at <b>easylandx.github.io/page-address</b> and the first time it can take 30–60 seconds to appear. Publishing is only available to the site owner; everyone else can use Download ZIP.</p></details>
+<details><summary data-ui="phs">Publishing help</summary><div data-uih="php"><ol><li>Create a free account at <a href="https://github.com/signup" target="_blank" rel="noopener">github.com/signup</a> (skip this if you already have one).</li><li>Open <a href="https://github.com/settings/tokens?type=beta" target="_blank" rel="noopener">github.com/settings/tokens?type=beta</a> and press <b>Generate new token</b>. Set an expiry, choose <b>All repositories</b>, and give <b>Read and write</b> access to <b>Administration</b>, <b>Contents</b> and <b>Pages</b> (leave <b>Metadata</b> on Read-only). Copy the token.</li><li>Type your username and paste the token above, then press <b>Publish to my GitHub</b>. Gitup creates a public repository in your account and turns on GitHub Pages.</li><li>Your site will be at <b>your-username.github.io/page-address/</b>. The first build usually takes 30–60 seconds.</li></ol><p>No account or token? Press <b>Download ZIP</b> instead.</p></div></details>
 </section>
 <section>
 <button id="refresh" type="button" class="alt" style="margin-bottom:14px" data-ui="refresh">Update preview</button>
@@ -547,16 +551,16 @@ $("zip").onclick = async () => {
   say(tr("zipdone"));
 };
 
-/* Publishing: the browser sends the generated files to the Worker (POST /api/github-publish).
-   The Worker holds GITHUB_TOKEN and creates/updates the repository in the easylandx account and turns on GitHub Pages.
-   No GitHub sign-in is needed and no GitHub token ever reaches the browser. */
-const GH_USER = "easylandx";
-const PAGES_BASE = "https://" + GH_USER + ".github.io";
+/* Publishing to the user's OWN GitHub account, straight from the browser:
+   username + fine-grained token -> api.github.com (create repo, upload files, enable Pages).
+   The token is only ever sent to api.github.com (never to the Worker). It lives in this tab's sessionStorage and
+   is saved on the device (localStorage) only if the user ticks "Remember". */
+const GH = "https://api.github.com", TOK_KEY = "gu_token", USER_KEY = "gu_login", REM_KEY = "gu_remember";
 const store = (area,k,v) => { try { const s = window[area]; if (v === undefined) return s.getItem(k); v === null ? s.removeItem(k) : s.setItem(k,v); return true; } catch { return null; } };
 const b64 = bytes => { let s = ""; for (let i=0; i<bytes.length; i+=32768) s += String.fromCharCode(...bytes.subarray(i,i+32768)); return btoa(s); };
-/* git blob hash, so the Worker can skip files that did not change */
+/* git blob hash, so unchanged files are not uploaded again (only an optimisation: "" when crypto.subtle is missing) */
 const gitSha = async bytes => {
-  try { /* only a hint: without crypto.subtle (insecure page) the Worker just uploads every file */
+  try {
     const head = new TextEncoder().encode("blob " + bytes.length + "\0"), all = new Uint8Array(head.length + bytes.length);
     all.set(head); all.set(bytes, head.length);
     return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-1", all)), n => n.toString(16).padStart(2,"0")).join("");
@@ -565,69 +569,141 @@ const gitSha = async bytes => {
 /* the address is the repository name: a-z, 0-9 and single dashes, up to 50 characters */
 const repoSlug = v => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9-]+/g,"-").replace(/-{2,}/g,"-").replace(/^-+|-+$/g,"").slice(0,50).replace(/-+$/,"");
 const repoName = () => repoSlug($("address").value) || slug();
+const ghUser = () => $("ghuser").value.trim();
+const getTok = () => $("ghtoken").value.trim();
+const saveTok = () => { /* session by default; on the device only when "Remember" is ticked */
+  const t = getTok(), keep = $("remember").checked;
+  store("sessionStorage", TOK_KEY, t || null);
+  store("localStorage", TOK_KEY, keep && t ? t : null);
+  store("localStorage", REM_KEY, keep ? "1" : null);
+};
+const wait = ms => new Promise(done => setTimeout(done, ms));
 
+async function gh(path, method="GET", body) {
+  const r = await fetch(GH + path, {method, cache:"no-store", body: body ? JSON.stringify(body) : undefined,
+    headers:{Authorization:"Bearer " + getTok(), Accept:"application/vnd.github+json", ...(body ? {"Content-Type":"application/json"} : {})}});
+  if (!r.ok) { const d = await r.json().catch(() => ({})); throw Object.assign(new Error("GitHub " + r.status), {status:r.status, gh:d.message || ""}); }
+  return r.status === 204 ? null : r.json().catch(() => null);
+}
+/* turn GitHub Pages on (main branch, / folder) or fix its source, and return its public address */
+async function ensurePages(owner, repo, branch) {
+  const path = `/repos/${owner}/${repo}/pages`, src = {source:{branch, path:"/"}};
+  let p = await gh(path).catch(e => { if (e.status === 404) return null; throw e; });
+  if (!p) p = await gh(path, "POST", {build_type:"legacy", ...src}).catch(e => { if (e.status !== 409) throw e; return gh(path); }); /* 409 = already enabled */
+  else if (p.build_type !== "workflow" && (!p.source || p.source.branch !== branch || p.source.path !== "/")) {
+    await gh(path, "PUT", src).catch(() => {}); p = await gh(path).catch(() => p);
+  }
+  return p;
+}
+/* wait (up to ~80 s) until GitHub Pages has built the last commit */
+async function pagesBuilt(owner, repo, sha) {
+  for (let i = 0; i < 40; i++) {
+    await wait(2000);
+    try {
+      const b = await gh(`/repos/${owner}/${repo}/pages/builds/latest`);
+      if (b && (!sha || b.commit === sha)) { if (b.status === "built") return true; if (b.status === "errored") return false; }
+    } catch {}
+  }
+  return false;
+}
 async function publish() {
   if (!ready()) return;
+  const typed = ghUser(), tok = getTok();
+  if (!typed) { $("ghuser").focus(); return sayBoth(tr("needuser")); }
+  if (!/^[A-Za-z0-9_]{20,255}$/.test(tok)) { $("ghtoken").focus(); return sayBoth(tr(tok ? "badtoken" : "needtoken")); }
   const repo = repoName(), biz = bizName();
   const link = (h,t) => `<a href="${esc(h)}" target="_blank" rel="noopener">${esc(t)}</a>`;
   $("pub").disabled = true; sayBoth(tr("prep"));
-  let ticker;
   try {
-    SITE_URL = `${PAGES_BASE}/${repo}`; /* absolute links for SEO tags, og:image and the sitemap */
-    const out = await build(); out[".nojekyll"] = new Uint8Array([10]);
-    const files = [];
-    for (const [path, bytes] of Object.entries(out)) { const sha = await gitSha(bytes); files.push({path, content:b64(bytes), encoding:"base64", ...(sha ? {sha} : {})}); }
-    const post = async overwrite => {
-      const t0 = Date.now(), n = files.length;
-      sayBoth(tr("upl", n));
-      ticker = setInterval(() => sayBoth(tr("upl", n) + " " + Math.round((Date.now() - t0) / 1000) + " s"), 1000);
-      try {
-        const r = await wfetch(WORKER + "/api/github-publish?lang=" + L(), {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({repo, files, name:biz, overwrite})});
-        return {r, d: await r.json().catch(() => ({}))};
-      } finally { clearInterval(ticker); }
-    };
-    let {r, d} = await post(false);
+    const owner = (await gh("/user")).login; /* the token decides the account: it must match the typed username */
+    if (owner.toLowerCase() !== typed.toLowerCase()) throw Object.assign(new Error("mismatch"), {mismatch:owner});
+    $("ghuser").value = owner; store("localStorage", USER_KEY, owner); showHost();
+    let saved; try { saved = JSON.parse(store("localStorage","gu_site")); } catch {}
+    const guess = `https://${owner.toLowerCase()}.github.io/${repo}`;
+    let info = await gh(`/repos/${owner}/${repo}`).catch(e => { if (e.status === 404) return null; throw e; });
     /* never overwrite an unrelated repository without asking */
-    if (r.status === 409 && d.code === "repo_exists") {
-      if (!confirm(tr("replace", repo))) return sayBoth("");
-      ({r, d} = await post(true));
+    if (info && !(saved && saved.owner === owner && saved.repo === repo && saved.biz === biz) && !confirm(tr("replace", repo))) return sayBoth("");
+    if (!info) {
+      info = await gh("/user/repos", "POST", {name:repo, description:biz.slice(0,200) + " (website made with Gitup)", homepage:guess, private:false, auto_init:true, has_issues:false, has_projects:false, has_wiki:false})
+        .catch(e => { throw e.status === 422 ? Object.assign(e, {taken:true}) : e; });
+      await wait(1500); /* let GitHub create the first commit */
     }
-    if (!r.ok || !d.ok) throw Object.assign(new Error(d.error || "HTTP " + r.status), {status:r.status, code:d.code, api:d.error || ""});
-    const okUrl = u => typeof u === "string" && /^https:\/\//.test(u);
-    const repoUrl = okUrl(d.repoUrl) ? d.repoUrl : `https://github.com/${GH_USER}/${repo}`;
-    const pagesUrl = okUrl(d.pagesUrl) ? d.pagesUrl : `${PAGES_BASE}/${repo}/`;
+    const branch = info.default_branch || "main";
+    const list = async () => {
+      try { const a = await gh(`/repos/${owner}/${repo}/contents/?ref=${encodeURIComponent(branch)}`); return Array.isArray(a) ? Object.fromEntries(a.filter(x => x.type === "file").map(x => [x.name, x.sha])) : {}; }
+      catch (e) { if (e.status === 404) return {}; throw e; } /* 404 = empty repository */
+    };
+    let last = "";
+    const push = async () => { /* upload what changed, one file at a time (the Contents API cannot take parallel commits) */
+      const out = await build(); out[".nojekyll"] = new Uint8Array([10]);
+      const all = Object.entries(out); let have = await list(), i = 0;
+      for (const [f, bytes] of all) {
+        sayBoth(`${tr("busy")} ${++i}/${all.length}`);
+        const mine = await gitSha(bytes);
+        if (have[f] && mine && have[f] === mine) continue;
+        for (let t = 0; ; t++) {
+          try {
+            const r = await gh(`/repos/${owner}/${repo}/contents/${f}`, "PUT", {message:"Gitup: " + f, content:b64(bytes), branch, ...(have[f] ? {sha:have[f]} : {})});
+            if (r && r.commit) last = r.commit.sha; if (r && r.content) have[f] = r.content.sha;
+            break;
+          } catch (e) { if (t || ![409,422].includes(e.status)) throw e; have = await list(); }
+        }
+      }
+      for (const f of Object.keys(have)) if (/^photo\d+\.jpg$/.test(f) && !(f in out)) { /* photos removed since the last publish */
+        const r = await gh(`/repos/${owner}/${repo}/contents/${f}`, "DELETE", {message:"Gitup: remove " + f, sha:have[f], branch});
+        if (r && r.commit) last = r.commit.sha;
+      }
+    };
+    SITE_URL = guess; await push(); /* absolute links for SEO tags, og:image and the sitemap */
+    sayBoth(tr("building"));
+    const pg = await ensurePages(owner, repo, branch);
+    const real = ((pg && pg.html_url) || guess).replace(/\/+$/,"");
+    if (real !== SITE_URL) { SITE_URL = real; await push(); } /* custom domain or different address: fix the absolute SEO links */
+    store("localStorage","gu_site",JSON.stringify({owner, repo, biz}));
     $("address").value = repo; showHost();
-    sayBoth(`${esc(tr("live"))} ${link(pagesUrl,pagesUrl)}<br>${link(repoUrl, tr("ghrepo"))}<br>${esc(tr("ghnote"))}`, true);
+    const url = SITE_URL + "/", links = `${esc(tr("live"))} ${link(url,url)}<br>${link(`https://github.com/${owner}/${repo}`, tr("ghrepo"))}`;
+    sayBoth(links + `<br>${esc(tr("building"))}`, true); /* links first, then wait for the first build */
+    const built = await pagesBuilt(owner, repo, last);
+    sayBoth(links + (built ? "" : `<br>${esc(tr("ghnote"))}`), true);
   } catch (e) {
     console.error(e);
-    sayBoth(e.code === "owner_only" ? tr("owneronly") : e.code === "name_taken" ? tr("taken") : tr("perr") + (e.api ? " (" + e.api + ")" : ""));
-  } finally { clearInterval(ticker); $("pub").disabled = false; }
+    sayBoth(e.mismatch ? tr("mismatch", e.mismatch) : e.taken ? tr("taken") : e.status === 401 ? tr("badtoken")
+      : e.status === 403 ? tr("noperm") + (e.gh ? " (" + e.gh + ")" : "") : tr("perr") + (e.gh ? " (" + e.gh + ")" : ""));
+  } finally { $("pub").disabled = false; }
 }
 $("pub").onclick = () => publish();
-const showHost = () => { $("suffix").textContent = GH_USER + ".github.io/" + repoName(); };
+/* live preview of the address: <username>.github.io/<repo> */
+const showHost = () => { $("suffix").textContent = (ghUser().toLowerCase() || tr("userph")) + ".github.io/" + repoName(); };
+$("ghuser").oninput = e => { e.target.value = e.target.value.replace(/[^A-Za-z0-9-]/g,"").slice(0,39); store("localStorage", USER_KEY, e.target.value || null); showHost(); };
+$("ghtoken").oninput = saveTok; $("remember").onchange = saveTok;
 $("address").oninput = e => { e.target.value = e.target.value.toLowerCase().replace(/[^a-z0-9-]/g,""); showHost(); };
 $("name").addEventListener("input", showHost);
+/* restore: username always; token from this tab, or from the device only if the user chose to remember it */
+$("ghuser").value = store("localStorage", USER_KEY) || "";
+$("remember").checked = store("localStorage", REM_KEY) === "1";
+$("ghtoken").value = ($("remember").checked && store("localStorage", TOK_KEY)) || store("sessionStorage", TOK_KEY) || "";
+if (!$("remember").checked) store("localStorage", TOK_KEY, null);
 
 /* WhatsApp share button and help dialog, same behaviour as LinkPro. They follow the "Website language" selector. */
 const TXT = {
 en:{share:"Turn your Google listing into a website with Gitup:",label:"Share on WhatsApp",help:"Help",close:"Got it",html:`<h2 id="helpTitle">What is Gitup?</h2>
-<p>Gitup turns your Google Business listing into a one-page website and installable app, with no coding, and publishes it for free with GitHub Pages.</p>
+<p>Gitup turns your Google Business listing into a one-page website and installable app, with no coding, and publishes it for free to <b>your own GitHub account</b> with GitHub Pages.</p>
 <ol><li>In Google Maps open your business, tap <b>Share</b> and paste the link. No link? Type the name and city.</li><li>Tap <b>Fill from Google</b> (Pro), or fill the fields by hand. Check everything.</li><li>Check the <b>business type</b>, pick a template and colour, watch the preview, then publish or download the ZIP.</li></ol>
-<div class="one"><h3>🚀 Publishing to GitHub</h3><p>Press <b>Publish to my GitHub</b>. Gitup creates a <b>public repository in the EasyLandX GitHub account</b>, named after <b>Page address</b>, uploads the site and turns on <b>GitHub Pages</b>. Only the site owner can publish; everyone else can use <b>Download ZIP</b>.</p><p>Your site goes live at <b>easylandx.github.io/page-address</b>. The first time it can take 30–60 seconds to appear. Gitup shows the link to the site and to the repository.</p></div>
+<div class="one"><h3>🚀 Publishing to GitHub</h3><p>Type your GitHub username and a fine-grained token (the steps are in <b>Publishing help</b>, under the buttons), then press <b>Publish to my GitHub</b>. Gitup creates a <b>public repository in your own account</b>, named after <b>Page address</b>, uploads the site and turns on <b>GitHub Pages</b>. No account? Use <b>Download ZIP</b>.</p><p>Your site goes live at <b>your-username.github.io/page-address</b>. The first time it can take 30–60 seconds to appear. Gitup shows the link to the site and to the repository. Your token stays in this browser and is only sent to GitHub.</p></div>
 <details><summary>What does Google fill in?</summary><p>Name, description, address, phone, opening hours, rating, some reviews and photos. Services are not in Google: add them by hand. Import <b>only your own business</b> and review the reviews and photos you keep.</p></details>
 <details><summary>Business types</summary><p>Gitup tries to detect yours, and you can change it in <b>Business type</b>: restaurant or café, beauty, health, sport, shop, professional services or hotel. Each has its own style, colour, section titles and WhatsApp button, such as <b>Book a table</b> or <b>Get a quote</b>, with the message already written.</p><p>Write services one per line. Add the price after a spaced dash: <b>Daily menu - 14 €</b>.</p></details>
 <details><summary>What does your website include?</summary><ul><li>Buttons for WhatsApp, calls and directions, when you give those details.</li><li>Services, opening hours, photos and reviews.</li><li>It can be installed on a phone like an app.</li><li>Once published, it has the tags search engines read and a preview image for shared links.</li></ul></details>
-<details><summary>Changing or updating your site</summary><p>Edit the fields and press <b>Publish to my GitHub</b> again, from the same <b>Page address</b>, to update the same repository. Gitup only uploads the files that changed, and GitHub Pages takes a moment to show the new version.</p><p>If the account already has a repository with that name that Gitup did not create, you are asked before its website files are replaced.</p><p>To use your own domain, open the repository on GitHub, then <b>Settings → Pages</b>.</p></details>
+<details><summary>Changing or updating your site</summary><p>Edit the fields and press <b>Publish to my GitHub</b> again, from the same <b>Page address</b>, to update the same repository. Gitup only uploads the files that changed, and GitHub Pages takes a moment to show the new version.</p><p>If your account already has a repository with that name that Gitup did not publish for this business, you are asked before its website files are replaced.</p><p>To use your own domain, open the repository on GitHub, then <b>Settings → Pages</b>.</p></details>
 <details><summary>Free and Pro</summary><p><b>Free:</b> Classic and Soft templates and 3 photos. <b>Pro</b>: all templates, 8 photos and <b>Fill from Google</b>.</p><p>Tap <b>⭐ Pro</b> to get it or to enter your unlock code. The unlock is saved in this browser only, so enter the code again on another device.</p></details>
 <details><summary>Prefer to upload it yourself? Download the ZIP</summary><ol><li>Tap <b>Download ZIP</b> and unzip it.</li><li>On GitHub, create a public repository and use <b>Add file → Upload files</b> to upload everything in the folder.</li><li>In the repository, open <b>Settings → Pages</b>, choose the <b>main</b> branch and the <b>/ (root)</b> folder, and save.</li></ol><p>You can also upload the files to any other web host.</p></details>`},
 es:{share:"Convierte tu ficha de Google en una web con Gitup:",label:"Compartir por WhatsApp",help:"Ayuda",close:"Entendido",html:`<h2 id="helpTitle">¿Qué es Gitup?</h2>
-<p>Gitup convierte tu ficha de Google Business en una web de una página y en una app instalable, sin programar, y la publica gratis con GitHub Pages.</p>
+<p>Gitup convierte tu ficha de Google Business en una web de una página y en una app instalable, sin programar, y la publica gratis en <b>tu propia cuenta de GitHub</b> con GitHub Pages.</p>
 <ol><li>En Google Maps abre tu negocio, toca <b>Compartir</b> y pega el enlace. ¿Sin enlace? Escribe nombre y ciudad.</li><li>Toca <b>Rellenar desde Google</b> (Pro) o rellena los campos a mano. Revisa todo.</li><li>Revisa el <b>tipo de negocio</b>, elige plantilla y color, mira la vista previa y publica o descarga el ZIP.</li></ol>
-<div class="one"><h3>🚀 Publicar en GitHub</h3><p>Pulsa <b>Publicar en mi GitHub</b>. Gitup crea un <b>repositorio público en la cuenta de GitHub de EasyLandX</b>, con el nombre de la <b>Dirección de tu página</b>, sube la web y activa <b>GitHub Pages</b>. Solo el propietario del sitio puede publicar; el resto puede usar <b>Descargar ZIP</b>.</p><p>Tu web quedará en <b>easylandx.github.io/direccion</b>. La primera vez puede tardar entre 30 y 60 segundos en aparecer. Gitup te muestra el enlace a la web y al repositorio.</p></div>
+<div class="one"><h3>🚀 Publicar en GitHub</h3><p>Escribe tu usuario de GitHub y un token detallado (los pasos están en <b>Ayuda para publicar</b>, bajo los botones) y pulsa <b>Publicar en mi GitHub</b>. Gitup crea un <b>repositorio público en tu propia cuenta</b>, con el nombre de la <b>Dirección de tu página</b>, sube la web y activa <b>GitHub Pages</b>. ¿Sin cuenta? Usa <b>Descargar ZIP</b>.</p><p>Tu web quedará en <b>tu-usuario.github.io/direccion</b>. La primera vez puede tardar entre 30 y 60 segundos en aparecer. Gitup te muestra el enlace a la web y al repositorio. Tu token se queda en este navegador y solo se envía a GitHub.</p></div>
 <details><summary>¿Qué rellena Google?</summary><p>Nombre, descripción, dirección, teléfono, horario, valoración, algunas opiniones y fotos. Los servicios no están en Google: añádelos a mano. Importa <b>solo tu propio negocio</b> y revisa las opiniones y fotos que conserves.</p></details>
 <details><summary>Tipos de negocio</summary><p>Gitup intenta detectar el tuyo y puedes cambiarlo en <b>Tipo de negocio</b>: restaurante o café, belleza, salud, deporte, tienda, servicios profesionales u hotel. Cada uno tiene su estilo, color, títulos y botón de WhatsApp, como <b>Reservar mesa</b> o <b>Pedir presupuesto</b>, con el mensaje ya escrito.</p><p>Escribe un servicio por línea. Añade el precio tras un guion entre espacios: <b>Menú del día - 14 €</b>.</p></details>
 <details><summary>¿Qué incluye tu web?</summary><ul><li>Botones de WhatsApp, llamada y cómo llegar, si das esos datos.</li><li>Servicios, horario, fotos y opiniones.</li><li>Se puede instalar en el móvil como una app.</li><li>Al publicarla, lleva las etiquetas que leen los buscadores y una imagen de vista previa para los enlaces compartidos.</li></ul></details>
-<details><summary>Cambiar o actualizar tu web</summary><p>Edita los campos y vuelve a pulsar <b>Publicar en mi GitHub</b>, con la misma <b>Dirección de tu página</b>, para actualizar el mismo repositorio. Gitup solo sube los archivos que han cambiado y GitHub Pages tarda un momento en mostrar la nueva versión.</p><p>Si la cuenta ya tiene un repositorio con ese nombre que Gitup no creó, se te pregunta antes de reemplazar los archivos de su web.</p><p>Para usar tu propio dominio, abre el repositorio en GitHub y ve a <b>Settings → Pages</b>.</p></details>
+<details><summary>Cambiar o actualizar tu web</summary><p>Edita los campos y vuelve a pulsar <b>Publicar en mi GitHub</b>, con la misma <b>Dirección de tu página</b>, para actualizar el mismo repositorio. Gitup solo sube los archivos que han cambiado y GitHub Pages tarda un momento en mostrar la nueva versión.</p><p>Si tu cuenta ya tiene un repositorio con ese nombre que Gitup no publicó para este negocio, se te pregunta antes de reemplazar los archivos de su web.</p><p>Para usar tu propio dominio, abre el repositorio en GitHub y ve a <b>Settings → Pages</b>.</p></details>
 <details><summary>Gratis y Pro</summary><p><b>Gratis:</b> plantillas Clásica y Suave y 3 fotos. <b>Pro</b>: todas las plantillas, 8 fotos y <b>Rellenar desde Google</b>.</p><p>Toca <b>⭐ Pro</b> para conseguirlo o escribir tu código. El desbloqueo se guarda solo en este navegador, así que vuelve a escribir el código en otro dispositivo.</p></details>
 <details><summary>¿Prefieres subirla tú? Descarga el ZIP</summary><ol><li>Toca <b>Descargar ZIP</b> y descomprímelo.</li><li>En GitHub, crea un repositorio público y usa <b>Add file → Upload files</b> para subir todo el contenido de la carpeta.</li><li>En el repositorio, abre <b>Settings → Pages</b>, elige la rama <b>main</b> y la carpeta <b>/ (root)</b>, y guarda.</li></ol><p>También puedes subir los archivos a cualquier otro alojamiento web.</p></details>`}};
 /* open WhatsApp as directly as each device allows: no "continue to chat" page on the way */
@@ -662,21 +738,21 @@ upList:"<li><b>All 6 templates</b> (Classic and Soft are free).</li><li><b>Up to
 upBuy:"Get Gitup Pro",upHave:"Already have an unlock code?",upGo:"Activate",upPh:"CODE",upNote:"Your unlock is saved in this browser only, so on another browser or device enter your code again.",
 f_tpl:"The Bold, Elegant, Dark and Gallery templates are Pro features.",f_photos:"Using more than 3 photos is a Pro feature.",f_fill:"Fill from Google is a Pro feature.",
 upBad:"That code is not valid. Check it and try again.",upSave:"Could not save the unlock in this browser. Allow storage and try again.",unlocked:"Pro unlocked ✓",badUrl:"That unlock code is not valid.",
-tag:"Turn your Google listing into a website and app, on GitHub",gsearch:"Find my business on Google Maps",web:"Your website (optional)",readweb:"Read my website",refresh:"Update preview",refreshed:"Preview updated",badlink:"This link or handle is not valid, so it is not shown in the preview.",prevfail:"The preview could not be updated. Check the last field you changed.",ig:"Instagram (optional)",fb:"Facebook (optional)",pickone:"Which one is your business?",noneOf:"None of these",webdone:"Website read. Check the fields.",webfail:"Could not read that website.",webnone:"Type your website address first.",gsrc:"Google Maps link, or business name and city",hours:"Opening hours, one per line",tel:"Phone",maps:"Google Maps link (optional)",rating:"Rating (optional)",reviews:"Reviews to show, one per line (Name: text)",fill:"Fill from Google",fillnote:"Paste the link from Google Maps (Share) or type the name and city. Import only your own business.",name:"Business name",bio:"Description",services:"Services, one per line",svcph:"Menu del día - 14 €",wa:"WhatsApp number with country code",addr:"Address (optional)",files:"Photos (3 free, up to 8 with Pro; the first is the cover)",lang:"Language (app and website)",address:"Page address = GitHub repository name (optional)",pub:"Publish to my GitHub",addrhint:"Leave blank to use your business name. After clicking Publish, the first GitHub Pages build usually takes ~30–60 seconds.",replace:n=>`The repository "${n}" already exists in the EasyLandX GitHub account and was not created by Gitup. Replace its website files?`,zip:"Download ZIP",phs:"Publishing help",
-php:"Gitup creates a public repository in the EasyLandX GitHub account (easylandx), uploads your site and turns on GitHub Pages. Your site will be at <b>easylandx.github.io/page-address</b> and the first time it can take 30–60 seconds to appear. Publishing is only available to the site owner; everyone else can use Download ZIP.",
+tag:"Turn your Google listing into a website and app, on GitHub",gsearch:"Find my business on Google Maps",web:"Your website (optional)",readweb:"Read my website",refresh:"Update preview",refreshed:"Preview updated",badlink:"This link or handle is not valid, so it is not shown in the preview.",prevfail:"The preview could not be updated. Check the last field you changed.",ig:"Instagram (optional)",fb:"Facebook (optional)",pickone:"Which one is your business?",noneOf:"None of these",webdone:"Website read. Check the fields.",webfail:"Could not read that website.",webnone:"Type your website address first.",gsrc:"Google Maps link, or business name and city",hours:"Opening hours, one per line",tel:"Phone",maps:"Google Maps link (optional)",rating:"Rating (optional)",reviews:"Reviews to show, one per line (Name: text)",fill:"Fill from Google",fillnote:"Paste the link from Google Maps (Share) or type the name and city. Import only your own business.",name:"Business name",bio:"Description",services:"Services, one per line",svcph:"Menu del día - 14 €",wa:"WhatsApp number with country code",addr:"Address (optional)",files:"Photos (3 free, up to 8 with Pro; the first is the cover)",lang:"Language (app and website)",address:"Page address = GitHub repository name (optional)",pub:"Publish to my GitHub",addrhint:"Leave blank to use your business name. After clicking Publish, the first GitHub Pages build usually takes ~30–60 seconds.",replace:n=>`Your GitHub account already has a repository called "${n}". Replace its website files?`,zip:"Download ZIP",phs:"Publishing help",
+php:`<ol><li>Create a free account at <a href="https://github.com/signup" target="_blank" rel="noopener">github.com/signup</a> (skip this if you already have one).</li><li>Open <a href="https://github.com/settings/tokens?type=beta" target="_blank" rel="noopener">github.com/settings/tokens?type=beta</a> and press <b>Generate new token</b>. Set an expiry, choose <b>All repositories</b>, and give <b>Read and write</b> access to <b>Administration</b>, <b>Contents</b> and <b>Pages</b> (leave <b>Metadata</b> on Read-only). Copy the token.</li><li>Type your username and paste the token above, then press <b>Publish to my GitHub</b>. Gitup creates a public repository in your account and turns on GitHub Pages.</li><li>Your site will be at <b>your-username.github.io/page-address/</b>. The first build usually takes 30–60 seconds.</li></ol><p>No account or token? Press <b>Download ZIP</b> instead.</p>`,
 btype:"Business type",btAuto:"Automatic (generic if not detected)",tplLabel:"Template",color:"Colour",preview:"Preview",switchTo:"Cambiar a español",
 badphoto:"One photo could not be read. Try JPG or PNG.",noworker:"Google import is not set up yet: add the Worker address.",nouser:"Paste a Google Maps link or type the business name and city first.",reading:"Reading Google…",
-done:n=>`Done, ${n} photos added. Check every field before publishing.`,fillfail:"Could not find that business. Try the name and city, or find it on Google Maps and paste the link.",zipdone:"ZIP downloaded. Unzip it and upload the files to GitHub or to any web host",owneronly:"Publishing is only available to the site owner. Use Download ZIP instead.",prep:"Preparing your site…",busy:"Publishing…",live:"Your site is published:",ghrepo:"View the repository on GitHub",ghnote:"The first GitHub Pages build can take about 30–60 seconds. If the page is not there yet, wait a moment and refresh.",upl:n=>`Uploading ${n} files to GitHub…`,taken:"That repository name is not available. Try another address.",perr:"Publishing failed. Please try again."},
+done:n=>`Done, ${n} photos added. Check every field before publishing.`,fillfail:"Could not find that business. Try the name and city, or find it on Google Maps and paste the link.",zipdone:"ZIP downloaded. Unzip it and upload the files to GitHub or to any web host",ghuser:"Your GitHub username",ghtoken:"GitHub fine-grained token",tokhint:`Create it at <a href="https://github.com/settings/tokens?type=beta" target="_blank" rel="noopener">github.com/settings/tokens?type=beta</a>. Choose <b>All repositories</b> and give it <b>Read and write</b> access to <b>Administration</b>, <b>Contents</b> and <b>Pages</b> (leave <b>Metadata</b> on Read-only). The token stays in this browser and is only sent to GitHub.`,remember:"Remember the token on this device (otherwise it is forgotten when you close the tab)",userph:"your-username",needuser:"Enter your GitHub username first.",needtoken:"Paste your GitHub token first (see the note under the token field).",badtoken:"GitHub did not accept that token. Check that it has not expired and that you copied all of it.",mismatch:n=>`That token belongs to the GitHub user "${n}", not to the username you typed.`,noperm:"GitHub refused the action: the token needs Read and write access to Administration, Contents and Pages, for all repositories.",prep:"Preparing your site…",busy:"Publishing…",live:"Your site is published:",ghrepo:"View the repository on GitHub",ghnote:"The first GitHub Pages build can take about 30–60 seconds. If the page is not there yet, wait a moment and refresh.",building:"Publishing… GitHub Pages is building your site (usually 30–60 seconds).",taken:"That repository name is not available. Try another address.",perr:"Publishing failed. Please try again."},
 es:{credit:'Creado por <a href="https://easylandx.github.io" target="_blank" rel="noopener">easylandx</a>',goproT:"Mira qué desbloquea Gitup Pro",activeT:"Tus funciones Pro están desbloqueadas en este dispositivo",upTitle:"⭐ Gitup Pro",upClose:"Cerrar",upIntro:"Pro desbloquea:",
 upList:"<li><b>Las 6 plantillas</b> (Clásica y Suave son gratis).</li><li><b>Hasta 8 fotos</b> (3 son gratis).</li><li><b>Rellenar desde Google</b>: importa nombre, horario, teléfono, opiniones y fotos con un toque.</li>",
 upBuy:"Conseguir Gitup Pro",upHave:"¿Ya tienes un código de desbloqueo?",upGo:"Activar",upPh:"CÓDIGO",upNote:"Tu desbloqueo se guarda solo en este navegador, así que en otro navegador o dispositivo vuelve a escribir tu código.",
 f_tpl:"Las plantillas Atrevida, Elegante, Oscura y Galería son funciones Pro.",f_photos:"Usar más de 3 fotos es una función Pro.",f_fill:"Rellenar desde Google es una función Pro.",
 upBad:"Ese código no es válido. Revísalo e inténtalo de nuevo.",upSave:"No se pudo guardar el desbloqueo en este navegador. Permite el almacenamiento e inténtalo de nuevo.",unlocked:"Pro desbloqueado ✓",badUrl:"Ese código de desbloqueo no es válido.",
-tag:"Convierte tu ficha de Google en una web y una app, en GitHub",gsearch:"Buscar mi negocio en Google Maps",web:"Tu web (opcional)",readweb:"Leer mi web",refresh:"Actualizar vista previa",refreshed:"Vista previa actualizada",badlink:"Este enlace o usuario no es válido, por eso no aparece en la vista previa.",prevfail:"No se pudo actualizar la vista previa. Revisa el último campo que cambiaste.",ig:"Instagram (opcional)",fb:"Facebook (opcional)",pickone:"¿Cuál es tu negocio?",noneOf:"Ninguno de estos",webdone:"Web leída. Revisa los campos.",webfail:"No se pudo leer esa web.",webnone:"Escribe primero la dirección de tu web.",gsrc:"Enlace de Google Maps, o nombre y ciudad del negocio",hours:"Horario, uno por línea",tel:"Teléfono",maps:"Enlace de Google Maps (opcional)",rating:"Valoración (opcional)",reviews:"Opiniones a mostrar, una por línea (Nombre: texto)",fill:"Rellenar desde Google",fillnote:"Pega el enlace de Google Maps (Compartir) o escribe nombre y ciudad. Importa solo tu propio negocio.",name:"Nombre del negocio",bio:"Descripción",services:"Servicios, uno por línea",svcph:"Menú del día - 14 €",wa:"WhatsApp con prefijo del país",addr:"Dirección (opcional)",files:"Fotos (3 gratis, hasta 8 con Pro; la primera es la portada)",lang:"Idioma (app y web)",address:"Dirección de tu página = nombre del repositorio de GitHub (opcional)",pub:"Publicar en mi GitHub",addrhint:"Déjalo vacío para usar el nombre de tu negocio. Tras pulsar Publicar, la primera construcción de GitHub Pages suele tardar unos 30–60 segundos.",replace:n=>`El repositorio "${n}" ya existe en la cuenta de GitHub de EasyLandX y no lo creó Gitup. ¿Reemplazar los archivos de su web?`,zip:"Descargar ZIP",phs:"Ayuda para publicar",
-php:"Gitup crea un repositorio público en la cuenta de GitHub de EasyLandX (easylandx), sube tu web y activa GitHub Pages. Tu web estará en <b>easylandx.github.io/direccion</b> y la primera vez puede tardar entre 30 y 60 segundos en aparecer. Publicar solo está disponible para el propietario del sitio; el resto puede usar Descargar ZIP.",
+tag:"Convierte tu ficha de Google en una web y una app, en GitHub",gsearch:"Buscar mi negocio en Google Maps",web:"Tu web (opcional)",readweb:"Leer mi web",refresh:"Actualizar vista previa",refreshed:"Vista previa actualizada",badlink:"Este enlace o usuario no es válido, por eso no aparece en la vista previa.",prevfail:"No se pudo actualizar la vista previa. Revisa el último campo que cambiaste.",ig:"Instagram (opcional)",fb:"Facebook (opcional)",pickone:"¿Cuál es tu negocio?",noneOf:"Ninguno de estos",webdone:"Web leída. Revisa los campos.",webfail:"No se pudo leer esa web.",webnone:"Escribe primero la dirección de tu web.",gsrc:"Enlace de Google Maps, o nombre y ciudad del negocio",hours:"Horario, uno por línea",tel:"Teléfono",maps:"Enlace de Google Maps (opcional)",rating:"Valoración (opcional)",reviews:"Opiniones a mostrar, una por línea (Nombre: texto)",fill:"Rellenar desde Google",fillnote:"Pega el enlace de Google Maps (Compartir) o escribe nombre y ciudad. Importa solo tu propio negocio.",name:"Nombre del negocio",bio:"Descripción",services:"Servicios, uno por línea",svcph:"Menú del día - 14 €",wa:"WhatsApp con prefijo del país",addr:"Dirección (opcional)",files:"Fotos (3 gratis, hasta 8 con Pro; la primera es la portada)",lang:"Idioma (app y web)",address:"Dirección de tu página = nombre del repositorio de GitHub (opcional)",pub:"Publicar en mi GitHub",addrhint:"Déjalo vacío para usar el nombre de tu negocio. Tras pulsar Publicar, la primera construcción de GitHub Pages suele tardar unos 30–60 segundos.",replace:n=>`Tu cuenta de GitHub ya tiene un repositorio llamado "${n}". ¿Reemplazar los archivos de su web?`,zip:"Descargar ZIP",phs:"Ayuda para publicar",
+php:`<ol><li>Crea una cuenta gratuita en <a href="https://github.com/signup" target="_blank" rel="noopener">github.com/signup</a> (sáltate este paso si ya tienes una).</li><li>Abre <a href="https://github.com/settings/tokens?type=beta" target="_blank" rel="noopener">github.com/settings/tokens?type=beta</a> y pulsa <b>Generate new token</b>. Pon una fecha de caducidad, elige <b>All repositories</b> y da acceso <b>Read and write</b> a <b>Administration</b>, <b>Contents</b> y <b>Pages</b> (deja <b>Metadata</b> en Read-only). Copia el token.</li><li>Escribe tu usuario y pega el token arriba, y pulsa <b>Publicar en mi GitHub</b>. Gitup crea un repositorio público en tu cuenta y activa GitHub Pages.</li><li>Tu web estará en <b>tu-usuario.github.io/direccion/</b>. La primera construcción suele tardar entre 30 y 60 segundos.</li></ol><p>¿Sin cuenta ni token? Pulsa <b>Descargar ZIP</b>.</p>`,
 btype:"Tipo de negocio",btAuto:"Automático (genérico si no se detecta)",tplLabel:"Plantilla",color:"Color",preview:"Vista previa",switchTo:"Switch to English",
 badphoto:"No se pudo leer una foto. Prueba con JPG o PNG.",noworker:"La importación de Google aún no está configurada: añade la dirección del Worker.",nouser:"Pega un enlace de Google Maps o escribe nombre y ciudad primero.",reading:"Leyendo Google…",
-done:n=>`Listo, ${n} fotos añadidas. Revisa cada campo antes de publicar.`,fillfail:"No se encontró el negocio. Prueba con nombre y ciudad, o búscalo en Google Maps y pega el enlace.",zipdone:"ZIP descargado. Descomprímelo y sube los archivos a GitHub o a cualquier alojamiento web",owneronly:"Publicar solo está disponible para el propietario del sitio. Usa Descargar ZIP.",prep:"Preparando tu web…",busy:"Publicando…",live:"Tu web está publicada:",ghrepo:"Ver el repositorio en GitHub",ghnote:"La primera construcción de GitHub Pages puede tardar unos 30–60 segundos. Si la página aún no aparece, espera un momento y actualiza.",upl:n=>`Subiendo ${n} archivos a GitHub…`,taken:"Ese nombre de repositorio no está disponible. Prueba con otra dirección.",perr:"No se pudo publicar. Inténtalo de nuevo."}};
+done:n=>`Listo, ${n} fotos añadidas. Revisa cada campo antes de publicar.`,fillfail:"No se encontró el negocio. Prueba con nombre y ciudad, o búscalo en Google Maps y pega el enlace.",zipdone:"ZIP descargado. Descomprímelo y sube los archivos a GitHub o a cualquier alojamiento web",ghuser:"Tu usuario de GitHub",ghtoken:"Token detallado de GitHub (fine-grained)",tokhint:`Créalo en <a href="https://github.com/settings/tokens?type=beta" target="_blank" rel="noopener">github.com/settings/tokens?type=beta</a>. Elige <b>All repositories</b> y dale acceso de <b>Read and write</b> a <b>Administration</b>, <b>Contents</b> y <b>Pages</b> (deja <b>Metadata</b> en Read-only). El token se queda en este navegador y solo se envía a GitHub.`,remember:"Recordar el token en este dispositivo (si no, se olvida al cerrar la pestaña)",userph:"tu-usuario",needuser:"Escribe primero tu usuario de GitHub.",needtoken:"Pega primero tu token de GitHub (mira la nota bajo el campo del token).",badtoken:"GitHub no ha aceptado ese token. Comprueba que no haya caducado y que lo has copiado entero.",mismatch:n=>`Ese token pertenece al usuario de GitHub "${n}", no al usuario que has escrito.`,noperm:"GitHub ha rechazado la acción: el token necesita acceso Read and write a Administration, Contents y Pages, para todos los repositorios.",prep:"Preparando tu web…",busy:"Publicando…",live:"Tu web está publicada:",ghrepo:"Ver el repositorio en GitHub",ghnote:"La primera construcción de GitHub Pages puede tardar unos 30–60 segundos. Si la página aún no aparece, espera un momento y actualiza.",building:"Publicando… GitHub Pages está construyendo tu web (suele tardar 30–60 segundos).",taken:"Ese nombre de repositorio no está disponible. Prueba con otra dirección.",perr:"No se pudo publicar. Inténtalo de nuevo."}};
 /* FREE vs PRO. The code is checked in the browser and the unlock is saved only in this browser. */
 const BUY_URL = "https://buy.stripe.com/fZufZg2DZ3OD4UK3fO0Jq0j", PRO_CODES = ["GITUP"];
 const validCode = c => PRO_CODES.includes(String(c || "").trim().toUpperCase());
