@@ -54,7 +54,8 @@ iframe{width:100%;height:680px;border:8px solid #0b2a5b;border-radius:32px;backg
 main{display:flex;flex-direction:column;gap:0}
 .top{margin-bottom:20px}
 main>section:first-of-type{display:contents}
-main>section:first-of-type>#btype~*{order:2}
+main>section:first-of-type>#genfields{display:contents}
+main>section:first-of-type>#genfields>#btype~*,main>section:first-of-type>#genfields~*,main>section:first-of-type>#btype~*{order:2}
 main>section:nth-of-type(2){order:1;margin:20px 0 8px}
 main>section:nth-of-type(2)>#refresh{margin-top:0}
 }
