@@ -96,6 +96,9 @@ body.free #fill::after{content:"PRO";margin-left:8px;padding:1px 7px;border-radi
 .credit a{color:#1a73e8;font-weight:700;text-decoration:none}.credit a:hover{text-decoration:underline}.credit a:focus-visible{outline:3px solid #0b57d0;outline-offset:3px;border-radius:4px}
 #uilang:focus-visible{outline:3px solid #0b57d0;outline-offset:3px}
 .rv{margin:12px 0;padding:14px;border-radius:14px;background:rgba(128,128,128,.12)}
+#upz{border:2px dashed #9db8e8;border-radius:18px;padding:16px;margin:18px 0 0;background:#f8fbff;text-align:center}#upz.dragover{outline:3px dashed #1a73e8;outline-offset:2px;background:#e8f0fe}#upz h2{margin:0 0 4px;font-size:1.1rem}#upz p{margin:0 0 10px;color:#566074;font-size:.9rem}.uzbtns{display:flex;gap:10px;flex-wrap:wrap}.uzbtns button{flex:1 1 150px;width:auto;margin-top:0}
+#uzstate{text-align:left;margin-top:12px;font-size:.9rem}#uzstate:empty{display:none}#uzstate .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}#uzstate .chip{padding:3px 10px;border-radius:99px;background:#e6f4ea;color:#137333;font-weight:600;font-size:.8rem}#uzstate .chip.no{background:#f1f3f4;color:#566074}#uzstate .warn,#uzstate .note{border-radius:10px;padding:8px 10px;margin:6px 0;font-size:.85rem}#uzstate .warn{color:#8a5a00;background:#fef7e0}#uzstate .note{color:#566074;background:#f1f3f4}#uzstate select{margin-top:6px}
+body.up #genfields,body.up #pwafields,body.up #stylefields{display:none}
 </style>
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-C32H6BV2R3"></script>
@@ -112,6 +115,7 @@ body.free #fill::after{content:"PRO";margin-left:8px;padding:1px 7px;border-radi
 <div class="top"><div class="brand"><a class="elx" href="https://easylandx.github.io/" aria-label="EasyLandX"><img src="data:image/jpeg;base64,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" alt="EasyLandX" width="48" height="48"></a><h1><a href="https://easylandx.github.io/git/"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' rx='22' fill='%231a73e8'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round'%3E%3Cpath d='M34 24v48'/%3E%3Cpath d='M34 58c0-14 28-6 28-24'/%3E%3C/g%3E%3Ccircle cx='34' cy='24' r='8' fill='%23fff'/%3E%3Ccircle cx='34' cy='72' r='8' fill='%23fff'/%3E%3Ccircle cx='62' cy='34' r='8' fill='%23fbbc04'/%3E%3C/svg%3E" alt="" width="48" height="48"><b>Git<span>Up</span></b></a></h1><p class="tag" data-ui="tag">Turn your Google listing into a website and app</p></div>
 <div class="tools"><button id="gopro" type="button" class="pill">⭐ Pro</button><span id="proactive" class="pill" hidden>Pro ✓</span><a id="share" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></a><button id="info" type="button" aria-haspopup="dialog">i</button><button id="uilang" type="button">ES</button></div></div>
 <section>
+<div id="genfields">
 <label for="gsrc" data-ui="gsrc">Google Maps link, or business name and city</label><input id="gsrc" placeholder="https://maps.app.goo.gl/… · Café Central, Madrid">
 <button id="fill" class="alt" data-ui="fill">Fill from Google</button>
 <small data-ui="fillnote">Paste the link from Google Maps (Share) or type the name and city. Import only your own business.</small>
@@ -135,6 +139,7 @@ body.free #fill::after{content:"PRO";margin-left:8px;padding:1px 7px;border-radi
 <label for="reviews" data-ui="reviews">Reviews to show, one per line (Name: text)</label><textarea id="reviews" rows="3"></textarea>
 <label for="files" data-ui="files">Photos (up to 8, the first is the cover)</label><input id="files" type="file" accept="image/*" multiple>
 <label for="lang" data-ui="lang">Language (app and website)</label><select id="lang"><option value="en">English</option><option value="es">Español</option></select>
+</div>
 <label for="ghuser" class="ghonly" data-ui="ghuser">Your GitHub username</label><input id="ghuser" class="ghonly" maxlength="39" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="octocat">
 <small id="userhint" class="ghonly" data-ui="userhint">Just your GitHub handle (for example, octocat), not a full GitHub URL or email address.</small>
 <label for="ghtoken" class="ghonly" data-ui="ghtoken">GitHub fine-grained token</label><input id="ghtoken" class="ghonly" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…">
@@ -142,24 +147,27 @@ body.free #fill::after{content:"PRO";margin-left:8px;padding:1px 7px;border-radi
 <label class="chk ghonly"><input type="checkbox" id="remember"><span data-ui="remember">Remember the token on this device (otherwise it is forgotten when you close the tab)</span></label>
 <label for="address" id="addrlabel">Page address = GitHub repository name (optional)</label><input id="address" maxlength="50" autocapitalize="none" placeholder="cafe-central"><small id="suffix"><span class="adr on"><b>GitHub</b> your-username.github.io/my-page</span><span class="adr"><b>Netlify</b> my-page.netlify.app</span><span class="adr"><b>Vercel</b> my-page.vercel.app</span></small>
 <small id="addrhint">Leave blank to use your business name. After clicking Publish, the first GitHub Pages build usually takes ~30–60 seconds.</small>
+<div id="pwafields">
 <label class="chk"><input type="checkbox" id="pwa" checked><span data-ui="pwa">Installable app (PWA)</span></label>
 <small id="pwanote" data-ui="pwaNote" style="display:block;margin:4px 0 0;color:#566074;font-size:.82rem;line-height:1.4">Visitors can add your page to their home screen and open it offline.</small>
 <label for="logoBtn" data-ui="logoLabel">Logo for the app icon (optional)</label>
 <div id="logoRow" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px;margin:-8px;border-radius:14px"><button type="button" id="logoBtn" class="alt" data-ui="logoBtn" style="width:auto;padding:9px 16px">Upload logo</button><img id="logoThumb" alt="" hidden width="44" height="44" style="border-radius:10px;border:1px solid #cbd3e0;object-fit:contain;background:#fff"><button type="button" id="logoX" class="alt" data-ui="remove" hidden style="width:auto;padding:9px 16px">Remove</button></div>
 <input type="file" id="logoFile" accept="image/*" hidden>
 <small data-ui="logoNote" style="display:block;margin:4px 0 0;color:#566074;font-size:.82rem;line-height:1.4">Used as the home-screen icon of your installable app. Without a logo, Gitup uses your first photo, or the first letter of your name on your accent colour.</small>
+</div>
 <p id="pubmsg" role="status"></p>
 <div class="pubrow" id="pubhost" role="group"><button id="pub" type="button" data-ui="pub">Publish to my GitHub</button><button id="npub" type="button" data-ui="npub">Publish to my Netlify</button><button id="vpub" type="button" data-ui="vpub">Publish to my Vercel</button></div>
 <button id="zip" class="alt" data-ui="zip">Download ZIP</button>
 <details><summary data-ui="phs">Publishing help</summary><div data-uih="php"><ol><li>Create a free account at <a href="https://github.com/signup" target="_blank" rel="noopener">github.com/signup</a> (skip this if you already have one).</li><li>Open <a href="https://github.com/settings/tokens?type=beta" target="_blank" rel="noopener">github.com/settings/tokens?type=beta</a> and press <b>Generate new token</b>. Set an expiry, choose <b>All repositories</b>, and give <b>Read and write</b> access to <b>Administration</b>, <b>Contents</b> and <b>Pages</b> (leave <b>Metadata</b> on Read-only). Copy the token.</li><li>Type your username and paste the token above, then press <b>Publish to my GitHub</b>. Gitup creates the public repository in your account, sets up its branch, uploads the files and turns on GitHub Pages. You do not need to create a repository or a branch yourself.</li><li>Your site will be at <b>your-username.github.io/page-address/</b>. The first build usually takes 30–60 seconds.</li></ol><p>No account or token? Press <b>Download ZIP</b> instead.</p></div></details>
 <details><summary data-ui="phns">Publishing to Netlify or Vercel</summary><div data-uih="phn"></div></details>
+<div id="upz" role="group" aria-labelledby="uztitle"><h2 id="uztitle" data-ui="uzTitle">Already have a website? Drop it here</h2><p data-ui="uzSub">One HTML file, a folder, a ZIP or a full PWA.</p><div class="uzbtns"><button type="button" id="uzfiles" class="alt" data-ui="uzFiles">Choose files or ZIP</button><button type="button" id="uzfolder" class="alt" data-ui="uzFolder">Choose a folder</button></div><input type="file" id="uzin" multiple hidden><input type="file" id="uzdir" webkitdirectory hidden><div id="uzstate" role="status"></div></div>
 </section>
 <section>
 <button id="refresh" type="button" class="alt" style="margin-bottom:14px" data-ui="refresh">Update preview</button>
 <div class="seg" id="devices" role="group"><button type="button" data-dev="mobile" data-ui="mobile" aria-pressed="true">📱 Mobile</button><button type="button" data-dev="desktop" data-ui="desktop" aria-pressed="false">🖥️ Desktop</button></div>
 <div id="frame"><iframe id="view" title="Preview"></iframe></div>
-<label data-ui="tplLabel">Template</label><div id="tpls"></div><input type="hidden" id="tpl" value="classic">
-<label for="color" data-ui="color">Colour</label><input id="color" type="color" value="#1a73e8"></section>
+<div id="stylefields"><label data-ui="tplLabel">Template</label><div id="tpls"></div><input type="hidden" id="tpl" value="classic">
+<label for="color" data-ui="color">Colour</label><input id="color" type="color" value="#1a73e8"></div></section>
 </main>
 <footer class="credit" data-uih="credit"></footer>
 <dialog id="help" aria-labelledby="helpTitle"><div id="helpText"></div><form method="dialog"><button id="helpClose"></button></form></dialog>
@@ -183,12 +191,12 @@ const FREE_TPLS = ["classic","soft"], PRO_KEY = "gitup_pro_unlocked";
 const isPro = () => { try { return localStorage.getItem(PRO_KEY) === "true"; } catch { return false; } };
 const TPLES = {classic:"Clásica",bold:"Atrevida",elegant:"Elegante",dark:"Oscura",gallery:"Galería",soft:"Suave"};
 
-let photos = [], SITE_URL = ""; /* SITE_URL is set at publish time, so SEO tags can use absolute links */
+let photos = [], upl = null, SITE_URL = ""; /* SITE_URL is set at publish time, so SEO tags can use absolute links */
 const say = t => $("msg").textContent = t;
 const sayBoth = (h, html) => { $("msg")[html ? "innerHTML" : "textContent"] = h; $("pubmsg")[html ? "innerHTML" : "textContent"] = h; };
 const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const gq = () => $("gsrc").value.trim(), isUrl = v => /^https?:\/\//i.test(v);
-const bizName = () => $("name").value.trim() || (isUrl(gq()) ? "" : gq().split(",")[0].trim()) || "My page";
+const bizName = () => (upl && upl.name) || $("name").value.trim() || (isUrl(gq()) ? "" : gq().split(",")[0].trim()) || "My page";
 const slug = () => bizName().normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40) || "my-business";
 
 const TPLS = {
@@ -1673,7 +1681,7 @@ $("color").addEventListener("input", () => { markTpl(); preview(); });
 /* a fresh iframe every time, so the preview can never keep showing an old page; keeps the scroll position */
 function drawView(html, force) {
   const old = $("view"); let y = 0; if (!force && old.srcdoc === html) return; try { y = old.contentWindow.scrollY || 0; } catch (e) {}
-  const nv = old.cloneNode(false); nv.removeAttribute("srcdoc"); nv.srcdoc = html;
+  const nv = old.cloneNode(false); nv.removeAttribute("srcdoc"); if (upl) nv.setAttribute("sandbox", "allow-scripts allow-forms allow-popups allow-modals"); else nv.removeAttribute("sandbox"); nv.srcdoc = html;
   if (y) nv.addEventListener("load", () => { try { nv.contentWindow.scrollTo(0, y); } catch (e) {} }, { once: true });
   old.replaceWith(nv); fit();
 }
@@ -1699,7 +1707,7 @@ function checkLinks() {
     if (h) { h.textContent = bad ? tr("badlink") : ""; h.hidden = !bad; }
   }
 }
-const preview = force => { try { drawView(page(false), force === true); checkLinks(); return true; } catch (e) { console.error(e); toast(tr("prevfail")); return false; } };
+const preview = force => { try { drawView(upl ? upPreview() : page(false), force === true); if (!upl) checkLinks(); return true; } catch (e) { console.error(e); toast(tr("prevfail")); return false; } };
 
 /* update on typing, and again on change/blur (covers paste, autofill and some phone keyboards that skip "input") */
 for (const ev of ["input", "change", "focusout"]) document.querySelector("section").addEventListener(ev, e => { if (e.target.id !== "files" && e.target.id !== "logoFile") preview(); });
@@ -1734,6 +1742,173 @@ dropZone($("files"), addPhotos);
 dropZone($("logoRow"), l => { const f = [...l].find(f => /^image\//.test(f.type)); if (f) addLogoFile(f); });
 /* a file dropped outside a zone must not navigate the page away */
 ["dragover", "drop"].forEach(t => window.addEventListener(t, e => { if (e.dataTransfer && [...e.dataTransfer.types].includes("Files")) e.preventDefault(); }));
+
+/* ---- Upload your own website: one HTML file, a folder, a ZIP or a full PWA -> live preview -> publish ---- */
+const UP_MAX_FILES = 1500, UP_MAX_TOTAL = 90 * 1024 * 1024, UP_INLINE_MAX = 1.5 * 1024 * 1024;
+const UP_SKIP = /(^|\/)(__MACOSX|\.git|node_modules|\.DS_Store|Thumbs\.db)(\/|$)/;
+const MIME = {html:"text/html",htm:"text/html",css:"text/css",js:"text/javascript",mjs:"text/javascript",json:"application/json",webmanifest:"application/manifest+json",svg:"image/svg+xml",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",gif:"image/gif",webp:"image/webp",avif:"image/avif",ico:"image/x-icon",woff:"font/woff",woff2:"font/woff2",ttf:"font/ttf",otf:"font/otf",mp4:"video/mp4",webm:"video/webm",mp3:"audio/mpeg",ogg:"audio/ogg",wav:"audio/wav",pdf:"application/pdf",txt:"text/plain",xml:"application/xml"};
+const mimeOf = p => MIME[(p.split(".").pop() || "").toLowerCase()] || "application/octet-stream";
+const isHtmlPath = p => /\.html?$/i.test(p);
+const fmtSize = n => n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
+const utf8 = b => new TextDecoder().decode(b);
+
+/* the preview frame is sandboxed (no access to this page or the GitHub token), so give uploaded sites harmless stand-ins */
+const UP_SHIM = `(function(){try{window.localStorage.length}catch(e){var m=function(){var d={};return{getItem:function(k){return k in d?d[k]:null},setItem:function(k,v){d[k]=String(v)},removeItem:function(k){delete d[k]},clear:function(){d={}},key:function(i){return Object.keys(d)[i]||null},get length(){return Object.keys(d).length}}};try{Object.defineProperty(window,"localStorage",{value:m()});Object.defineProperty(window,"sessionStorage",{value:m()})}catch(x){}}
+try{Object.defineProperty(navigator,"serviceWorker",{value:{register:function(){return Promise.resolve({})},ready:new Promise(function(){}),getRegistrations:function(){return Promise.resolve([])},addEventListener:function(){},controller:null},configurable:true})}catch(x){}
+document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[data-gp]");if(a){e.preventDefault();parent.postMessage({gitupGo:a.getAttribute("data-gp")},"*")}},true)})();`;
+
+/* drag & drop: folders need webkitGetAsEntry, which must be called while the drop event is still running */
+function upDrop(el) {
+  let n = 0;
+  const has = e => e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+  el.addEventListener("dragenter", e => { if (!has(e)) return; e.preventDefault(); n++; el.classList.add("dragover"); });
+  el.addEventListener("dragover", e => { if (!has(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = "copy"; });
+  el.addEventListener("dragleave", () => { if (--n <= 0) { n = 0; el.classList.remove("dragover"); } });
+  el.addEventListener("drop", e => {
+    if (!has(e)) return; e.preventDefault(); n = 0; el.classList.remove("dragover");
+    const entries = [...(e.dataTransfer.items || [])].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+    const plain = [...e.dataTransfer.files];
+    upRead(entries, plain);
+  });
+}
+async function upWalk(en, base, out) {
+  if (en.isFile) { const f = await new Promise((ok, no) => en.file(ok, no)); out.push({path: base + en.name, file: f}); }
+  else if (en.isDirectory) {
+    const r = en.createReader(); let all = [];
+    for (;;) { const b = await new Promise((ok, no) => r.readEntries(ok, no)); if (!b.length) break; all = all.concat(b); }
+    for (const c of all) await upWalk(c, base + en.name + "/", out);
+  }
+}
+async function upRead(entries, plain) {
+  try {
+    sayBoth(tr("uzReading"));
+    const list = [];
+    if (entries.length) for (const en of entries) await upWalk(en, "", list);
+    else for (const f of plain) list.push({path: f.webkitRelativePath || f.name, file: f});
+    await upLoad(list);
+  } catch (e) { console.error(e); sayBoth(tr("uzErr")); }
+}
+
+async function upLoad(list) {
+  list = list.filter(x => !UP_SKIP.test(x.path));
+  if (!list.length) return sayBoth(tr("uzErr"));
+  let files = {}, label = "";
+  const zipOnly = list.length === 1 && /\.zip$/i.test(list[0].path);
+  if (zipOnly) {
+    const z = await JSZip.loadAsync(await list[0].file.arrayBuffer());
+    const names = Object.keys(z.files).filter(n => !z.files[n].dir && !UP_SKIP.test(n));
+    if (names.length > UP_MAX_FILES) return sayBoth(tr("uzMany"));
+    for (const n of names) files[n] = await z.files[n].async("uint8array");
+    label = list[0].path.replace(/\.zip$/i, "").split("/").pop();
+  } else {
+    if (list.length > UP_MAX_FILES) return sayBoth(tr("uzMany"));
+    if (list.reduce((s, x) => s + x.file.size, 0) > UP_MAX_TOTAL) return sayBoth(tr("uzBig"));
+    for (const x of list) files[x.path] = new Uint8Array(await x.file.arrayBuffer());
+  }
+  let paths = Object.keys(files);
+  if (!paths.length) return sayBoth(tr("uzErr"));
+  /* a folder or ZIP usually has one top folder around everything: drop it */
+  for (let guard = 0; guard < 3; guard++) {
+    const top = paths[0].includes("/") ? paths[0].split("/")[0] : null;
+    if (!top || !paths.every(p => p.startsWith(top + "/"))) break;
+    if (!label) label = top;
+    const next = {}; for (const p of paths) next[p.slice(top.length + 1)] = files[p]; files = next; paths = Object.keys(files);
+  }
+  if (Object.values(files).reduce((s, b) => s + b.length, 0) > UP_MAX_TOTAL) return sayBoth(tr("uzBig"));
+  let renamed = "";
+  if (!files["index.html"]) {
+    const pages = paths.filter(isHtmlPath);
+    if (pages.length === 1) { renamed = pages[0]; files["index.html"] = files[renamed]; delete files[renamed]; if (!label) label = renamed.replace(/\.html?$/i, "").split("/").pop(); }
+    else return sayBoth(tr("uzNoIndex"));
+  }
+  paths = Object.keys(files);
+  const idx = utf8(files["index.html"]);
+  const title = ((idx.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || "").replace(/\s+/g, " ").trim();
+  const allText = paths.filter(p => /\.(html?|css|js|webmanifest|json)$/i.test(p));
+  const rootRel = allText.reduce((n, p) => n + ((utf8(files[p]).match(/(?:src|href|url\()\s*=?\s*["']?\/(?!\/)[^"'\s)]/gi) || []).length), 0);
+  const manifest = paths.find(p => /(^|\/)(manifest\.json|[^/]*\.webmanifest)$/i.test(p)) || (/rel=["']manifest["']/i.test(idx) ? "manifest" : "");
+  const sw = paths.find(p => /(^|\/)(sw|service-?worker)[^/]*\.js$/i.test(p)) || (/serviceWorker\s*\.\s*register/.test(idx) ? "sw" : "");
+  if (upl) upClear(true);
+  upl = {name: (title || label || "My page").slice(0, 80), files, cur: "index.html", cache: {}, urls: [], info: {rootRel, manifest: !!manifest, sw: !!sw, renamed, count: paths.length, size: Object.values(files).reduce((s, b) => s + b.length, 0)}};
+  SITE_URL = ""; document.body.classList.add("up");
+  showHost(); preview(true); uzRender(); sayBoth("");
+  toast(tr("uzDone"));
+}
+function upClear(quiet) {
+  if (upl) for (const u of upl.urls) URL.revokeObjectURL(u);
+  upl = null; document.body.classList.remove("up");
+  if (!quiet) { showHost(); preview(true); uzRender(); sayBoth(""); }
+}
+
+/* resolve a link found in an uploaded file to a key of upl.files (or null) */
+function upResolve(ref, from) {
+  if (!ref || /^(#|data:|blob:|mailto:|tel:|javascript:|sms:|whatsapp:|[a-z][a-z0-9+.-]*:|\/\/)/i.test(ref.trim())) return null;
+  let r = ref.trim().replace(/[?#].*$/, ""); try { r = decodeURI(r); } catch {}
+  const parts = (r.startsWith("/") ? r.slice(1) : (from.includes("/") ? from.slice(0, from.lastIndexOf("/") + 1) : "") + r).split("/"), out = [];
+  for (const s of parts) { if (s === "..") out.pop(); else if (s !== "." && s !== "") out.push(s); }
+  const k = out.join("/");
+  if (k in upl.files) return k;
+  if (r === "" || r.endsWith("/")) { const d = k ? k + "/index.html" : "index.html"; if (d in upl.files) return d; }
+  return null;
+}
+function upUrl(key, forceInline) {
+  const bytes = upl.files[key], type = mimeOf(key);
+  if (!forceInline && bytes.length > UP_INLINE_MAX) { const u = URL.createObjectURL(new Blob([bytes], {type})); upl.urls.push(u); return u; }
+  return "data:" + type + ";base64," + b64(bytes);
+}
+function upCss(text, from, depth = 0) {
+  text = text.replace(/@import\s+(?:url\(\s*)?["']?([^"')\s;]+)["']?\s*\)?([^;]*);/gi, (m, ref) => { const k = upResolve(ref, from); return k && depth < 5 ? upCss(utf8(upl.files[k]), k, depth + 1) : m; });
+  return text.replace(/url\(\s*(["']?)([^"')]+)\1\s*\)/gi, (m, q, ref) => { const k = upResolve(ref, from); return k ? `url("${upUrl(k, true)}")` : m; });
+}
+function upRewrite(path) {
+  const doc = new DOMParser().parseFromString(utf8(upl.files[path]), "text/html");
+  const fix = (el, attr) => { const k = upResolve(el.getAttribute(attr), path); if (k) el.setAttribute(attr, upUrl(k)); };
+  doc.querySelectorAll("link[rel~=stylesheet][href]").forEach(l => {
+    const k = upResolve(l.getAttribute("href"), path); if (!k) return;
+    const s = doc.createElement("style"); s.textContent = upCss(utf8(upl.files[k]), k); if (l.media) s.media = l.media; l.replaceWith(s);
+  });
+  doc.querySelectorAll("link[href]:not([rel~=stylesheet])").forEach(l => fix(l, "href"));
+  doc.querySelectorAll("script[src], img[src], source[src], video[src], audio[src], iframe[src], embed[src], track[src], input[src]").forEach(el => fix(el, "src"));
+  doc.querySelectorAll("[poster]").forEach(el => fix(el, "poster"));
+  doc.querySelectorAll("object[data]").forEach(el => fix(el, "data"));
+  doc.querySelectorAll("image[href], use[href]").forEach(el => fix(el, "href"));
+  doc.querySelectorAll("[srcset]").forEach(el => el.setAttribute("srcset", el.getAttribute("srcset").split(",").map(part => { const [u, ...d] = part.trim().split(/\s+/); const k = upResolve(u, path); return (k ? upUrl(k) : u) + (d.length ? " " + d.join(" ") : ""); }).join(", ")));
+  doc.querySelectorAll("style").forEach(s => s.textContent = upCss(s.textContent, path));
+  doc.querySelectorAll("[style]").forEach(el => el.setAttribute("style", upCss(el.getAttribute("style"), path)));
+  doc.querySelectorAll("a[href]").forEach(a => { const k = upResolve(a.getAttribute("href"), path); if (k && isHtmlPath(k)) { a.setAttribute("data-gp", k); a.setAttribute("href", "#"); a.removeAttribute("target"); } });
+  doc.querySelectorAll("meta[http-equiv=refresh]").forEach(m => m.remove());
+  const sh = doc.createElement("script"); sh.textContent = UP_SHIM; doc.head.insertBefore(sh, doc.head.firstChild);
+  if (!doc.head.querySelector("meta[charset]")) { const m = doc.createElement("meta"); m.setAttribute("charset", "utf-8"); doc.head.insertBefore(m, doc.head.firstChild); }
+  return "<!doctype html>\n" + doc.documentElement.outerHTML;
+}
+function upPreview() { return upl.cache[upl.cur] || (upl.cache[upl.cur] = upRewrite(upl.cur)); }
+function upBuild() { return {...upl.files}; }
+addEventListener("message", e => {
+  if (!upl || e.source !== $("view").contentWindow) return;
+  const p = e.data && e.data.gitupGo;
+  if (typeof p === "string" && p in upl.files && isHtmlPath(p)) { upl.cur = p; preview(true); uzRender(); }
+});
+
+function uzRender() {
+  const box = $("uzstate"); if (!box) return;
+  if (!upl) return box.replaceChildren();
+  const i = upl.info, el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
+  const kids = [];
+  const head = el("div", "", null); const b = el("b", "", upl.name); head.append(b, " · " + tr("uzCount", i.count, fmtSize(i.size))); kids.push(head);
+  const chips = el("div", "chips"); for (const [ok, label] of [[true, "index.html"], [i.manifest, tr("uzManifest")], [i.sw, tr("uzSw")]]) chips.append(el("span", "chip" + (ok ? "" : " no"), (ok ? "✓ " : "– ") + label)); kids.push(chips);
+  if (i.renamed) kids.push(el("div", "note", tr("uzRenamed", i.renamed)));
+  if (i.manifest !== i.sw) kids.push(el("div", "note", tr("uzPwaHalf")));
+  if (i.rootRel) kids.push(el("div", "warn", tr("uzRoot", i.rootRel)));
+  const pages = Object.keys(upl.files).filter(isHtmlPath).sort();
+  if (pages.length > 1) { const sel = el("select"); sel.id = "uzpage"; sel.setAttribute("aria-label", tr("uzPage")); for (const p of pages) { const o = el("option", "", p); o.value = p; if (p === upl.cur) o.selected = true; sel.append(o); } sel.onchange = () => { upl.cur = sel.value; preview(true); }; kids.push(sel); }
+  kids.push(el("div", "note", tr("uzSandbox")));
+  const rm = el("button", "alt", tr("uzRemove")); rm.type = "button"; rm.onclick = () => upClear(); kids.push(rm);
+  box.replaceChildren(...kids);
+}
+upDrop($("upz"));
+$("uzfiles").onclick = () => $("uzin").click();
+$("uzfolder").onclick = () => $("uzdir").click();
+for (const id of ["uzin", "uzdir"]) $(id).onchange = e => { const f = [...e.target.files]; e.target.value = ""; if (f.length) upRead([], f); };
 
 const WORKER = "https://git.paniaguai.workers.dev"; // Cloudflare Worker with the Google Places key (worker.js)
 /* Owner access: the key is saved in this browser only (see the #owner= link below) and sent as a header; the Worker checks it */
@@ -1898,6 +2073,7 @@ async function ogImage() {
 }
 
 async function build() {
+  if (upl) return upBuild();
   const out = {}, name = bizName(), ver = Date.now();
   const bin = b => Uint8Array.from(atob(b), c => c.charCodeAt(0));
   const add = (f, d) => out[f] = typeof d === "string" ? new TextEncoder().encode(d) : d;
@@ -2031,6 +2207,7 @@ async function publish() {
     isPrivate = !!info.private;
     let branch = info.default_branch || "main", empty = false;
     const read = async () => {
+      if (upl) { const t = await gh(`/repos/${owner}/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`); return Object.fromEntries((t.tree || []).filter(x => x.type === "blob").map(x => [x.path, x.sha])); }
       const a = await gh(`/repos/${owner}/${repo}/contents/?ref=${encodeURIComponent(branch)}`);
       return Array.isArray(a) ? Object.fromEntries(a.filter(x => x.type === "file").map(x => [x.name, x.sha])) : {};
     };
@@ -2050,7 +2227,7 @@ async function publish() {
         for (let t = 0; ; t++) {
           try {
             /* the first file of an empty repository is sent without "branch": GitHub then creates the default branch itself */
-            const r = await gh(`/repos/${owner}/${repo}/contents/${f}`, "PUT", {message:"Gitup: " + f, content:b64(bytes), ...(empty ? {} : {branch}), ...(have[f] ? {sha:have[f]} : {})});
+            const r = await gh(`/repos/${owner}/${repo}/contents/${f.split("/").map(encodeURIComponent).join("/")}`, "PUT", {message:"Gitup: " + f, content:b64(bytes), ...(empty ? {} : {branch}), ...(have[f] ? {sha:have[f]} : {})});
             if (r && r.commit) last = r.commit.sha; if (r && r.content) have[f] = r.content.sha;
             if (empty) { empty = false; branch = (await gh(`/repos/${owner}/${repo}`)).default_branch || branch; }
             break;
@@ -2186,7 +2363,7 @@ async function publishNetlify(canSignIn) {
     for (const [f, bytes] of Object.entries(await build())) { const sha = await sha1(bytes); files["/" + f] = sha; up.push([f, sha, bytes]); }
     let dep = await nlApi(`/sites/${site.id}/deploys`, "POST", JSON.stringify({files}));
     for (const [f, sha, bytes] of up)
-      if ((dep.required || []).includes(sha)) await nlApi(`/deploys/${dep.id}/files/${f}`, "PUT", bytes, "application/octet-stream");
+      if ((dep.required || []).includes(sha)) await nlApi(`/deploys/${dep.id}/files/${f.split("/").map(encodeURIComponent).join("/")}`, "PUT", bytes, "application/octet-stream");
     for (let i = 0; i < 30 && dep.state !== "ready"; i++) {
       await wait(1000);
       dep = await nlApi("/deploys/" + dep.id);
@@ -2324,7 +2501,8 @@ const FLAG = {
 es:`<svg viewBox="0 0 750 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="750" height="500" fill="#c60b1e"/><rect y="125" width="750" height="250" fill="#ffc400"/></svg>`,
 en:`<svg viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="60" height="30" fill="#012169"/><path d="M0 0L60 30M60 0L0 30" stroke="#fff" stroke-width="6"/><path d="M0 0L60 30M60 0L0 30" stroke="#c8102e" stroke-width="3"/><path d="M30 0V30M0 15H60" stroke="#fff" stroke-width="10"/><path d="M30 0V30M0 15H60" stroke="#c8102e" stroke-width="6"/></svg>`};
 const UI = {
-en:{pwa:"Installable app (PWA)",pwaNote:"Visitors can add your page to their home screen and open it offline.",logoLabel:"Logo for the app icon (optional)",logoBtn:"Upload logo",remove:"Remove",logoNote:"Used as the home-screen icon of your installable app. Without a logo, Gitup uses your first photo, or the first letter of your name on your accent colour.",credit:'© 2026 · Made by <a href="https://easylandx.github.io" target="_blank" rel="noopener">easylandx</a>',goproT:"See what Gitup Pro unlocks",activeT:"Your Pro features are unlocked on this device",upTitle:"⭐ Gitup Pro",upClose:"Close",upIntro:"Pro unlocks:",
+en:{uzTitle:"Already have a website? Drop it here",uzSub:"One HTML file, a folder, a ZIP or a full PWA. You get a live preview and can publish it to GitHub, Netlify or Vercel.",uzFiles:"Choose files or ZIP",uzFolder:"Choose a folder",uzRemove:"Remove and use the generator",uzPage:"Page to preview",uzReading:"Reading your files…",uzErr:"Could not read those files.",uzMany:"Too many files (limit 1,500).",uzBig:"Too large (limit 90 MB).",uzNoIndex:"No index.html found. Put an index.html at the top level, or upload a single HTML file.",uzDone:"Site loaded. Check the preview, then publish.",uzCount:(n,z)=>`${n} files · ${z}`,uzManifest:"Manifest",uzSw:"Service worker",uzRenamed:f=>`Your only page, ${f}, was renamed to index.html so the site opens.`,uzPwaHalf:"To be installable as an app (PWA) a site needs both a manifest and a service worker.",uzRoot:n=>`${n} link(s) start with "/". They work on Netlify, Vercel or a username.github.io repository, but break on a GitHub project address (username.github.io/name). Use relative links such as css/style.css.`,uzSandbox:"The preview runs in a protected frame: storage, logins and files loaded by scripts (fetch) may differ until the site is published.",
+pwa:"Installable app (PWA)",pwaNote:"Visitors can add your page to their home screen and open it offline.",logoLabel:"Logo for the app icon (optional)",logoBtn:"Upload logo",remove:"Remove",logoNote:"Used as the home-screen icon of your installable app. Without a logo, Gitup uses your first photo, or the first letter of your name on your accent colour.",credit:'© 2026 · Made by <a href="https://easylandx.github.io" target="_blank" rel="noopener">easylandx</a>',goproT:"See what Gitup Pro unlocks",activeT:"Your Pro features are unlocked on this device",upTitle:"⭐ Gitup Pro",upClose:"Close",upIntro:"Pro unlocks:",
 upList:"<li><b>All 6 templates</b> (Classic and Soft are free).</li><li><b>Up to 8 photos</b> (3 are free).</li><li><b>Fill from Google</b>: import name, hours, phone, reviews and photos in one tap.</li>",
 upBuy:"Get Gitup Pro",upHave:"Already have an unlock code?",upGo:"Activate",upPh:"CODE",upNote:"Your unlock is saved in this browser only, so on another browser or device enter your code again.",
 f_tpl:"The Bold, Elegant, Dark and Gallery templates are Pro features.",f_photos:"Using more than 3 photos is a Pro feature.",f_fill:"Fill from Google is a Pro feature.",
@@ -2336,7 +2514,8 @@ badphoto:"One photo could not be read. Try JPG or PNG.",noworker:"Google import 
 done:n=>`Done, ${n} photos added. Check every field before publishing.`,fillfail:"Could not find that business. Try the name and city, or find it on Google Maps and paste the link.",zipdone:"ZIP downloaded. Unzip it and upload the files to GitHub or to any web host",ghuser:"Your GitHub username",userhint:"Just your GitHub handle (for example, octocat), not a full GitHub URL or email address.",ghtoken:"GitHub fine-grained token",tokhint:`Create it at <a href="https://github.com/settings/tokens?type=beta" target="_blank" rel="noopener">github.com/settings/tokens?type=beta</a>. Choose <b>All repositories</b> and give it <b>Read and write</b> access to <b>Administration</b>, <b>Contents</b> and <b>Pages</b> (leave <b>Metadata</b> on Read-only). The token stays in this browser and is only sent to GitHub.`,remember:"Remember the token on this device (otherwise it is forgotten when you close the tab)",userph:"your-username",needuser:"Enter your GitHub username first.",needtoken:"Paste your GitHub token first (see the note under the token field).",badtoken:"GitHub did not accept that token. Check that it has not expired and that you copied all of it.",mismatch:n=>`That token belongs to the GitHub user "${n}", not to the username you typed.`,noperm:"GitHub refused the action: the token needs Read and write access to Administration, Contents and Pages, for all repositories.",prep:"Preparing your site…",busy:"Publishing…",live:"Your site is published:",ghrepo:"View the repository on GitHub",ghnote:"The first GitHub Pages build can take about 30–60 seconds. If the page is not there yet, wait a moment and refresh.",building:"Publishing… GitHub Pages is building your site (usually 30–60 seconds).",taken:"That repository name is not available. Try another address.",private:"That repository is private, and GitHub Pages could not be turned on for it. Make it public on GitHub, or use another page address.",npub:"Publish to my Netlify",vpub:"Publish to my Vercel",pubas:"Publish to",addressH:"Page address (optional)",addrhintH:"Leave blank to use your business name. The site is created in your own account and updated when you publish again from the same address.",hosted:"Publishing to Netlify or Vercel only works from the Gitup page:",toobig:"The photos are too big to keep while you sign in. Use fewer or smaller photos, or download the ZIP.",nauth:"The sign-in was cancelled or did not match. Please try again.",makepublic:"Make it public if it is private",manage:"Manage the site on Netlify",vmanage:"Manage the site on Vercel",takenH:"That page address is not available. Try another one.",replaceV:n=>`Your Vercel account already has a project called "${n}". Replace its website files?`,phns:"Publishing to Netlify or Vercel",
 phn:`<ol><li>Press <b>Publish to my Netlify</b> or <b>Publish to my Vercel</b>. You do not need a token: you sign in on the host and allow access.</li><li><b>Netlify:</b> log in (free) and allow access. Gitup creates the site in your account at <b>page-address.netlify.app</b>. New accounts may keep it private: use the link shown after publishing to make it public.</li><li><b>Vercel:</b> sign up or log in, allow access to <b>all projects</b>, and you come back here to publish at <b>page-address.vercel.app</b>. Vercel's free Hobby plan is for non-commercial use only, so a business site needs a paid plan.</li><li>To update the site, change the fields and publish again from the same browser and the same <b>Page address</b>.</li></ol>`,
 perr:"Publishing failed. Please try again."},
-es:{pwa:"App instalable (PWA)",pwaNote:"Tus visitantes pueden añadir la web a su pantalla de inicio y abrirla sin conexión.",logoLabel:"Logo para el icono de la app (opcional)",logoBtn:"Subir logo",remove:"Quitar",logoNote:"Se usa como icono en la pantalla de inicio. Sin logo, Gitup usa tu primera foto o la inicial de tu nombre sobre tu color de acento.",credit:'© 2026 · Creado por <a href="https://easylandx.github.io" target="_blank" rel="noopener">easylandx</a>',goproT:"Mira qué desbloquea Gitup Pro",activeT:"Tus funciones Pro están desbloqueadas en este dispositivo",upTitle:"⭐ Gitup Pro",upClose:"Cerrar",upIntro:"Pro desbloquea:",
+es:{uzTitle:"¿Ya tienes una web? Suéltala aquí",uzSub:"Un archivo HTML, una carpeta, un ZIP o una PWA completa. Verás la vista previa y podrás publicarla en GitHub, Netlify o Vercel.",uzFiles:"Elegir archivos o ZIP",uzFolder:"Elegir una carpeta",uzRemove:"Quitar y volver al generador",uzPage:"Página a previsualizar",uzReading:"Leyendo tus archivos…",uzErr:"No se pudieron leer esos archivos.",uzMany:"Demasiados archivos (máximo 1.500).",uzBig:"Demasiado grande (máximo 90 MB).",uzNoIndex:"No se encontró index.html. Pon un index.html en la raíz o sube un único archivo HTML.",uzDone:"Web cargada. Revisa la vista previa y publica.",uzCount:(n,z)=>`${n} archivos · ${z}`,uzManifest:"Manifest",uzSw:"Service worker",uzRenamed:f=>`Tu única página, ${f}, se renombró a index.html para que la web abra.`,uzPwaHalf:"Para instalarse como app (PWA) una web necesita manifest y service worker.",uzRoot:n=>`${n} enlace(s) empiezan por "/". Funcionan en Netlify, Vercel o un repositorio usuario.github.io, pero fallan en una dirección de proyecto de GitHub (usuario.github.io/nombre). Usa enlaces relativos como css/style.css.`,uzSandbox:"La vista previa se ejecuta en un marco protegido: almacenamiento, accesos y archivos cargados por scripts (fetch) pueden variar hasta publicar.",
+pwa:"App instalable (PWA)",pwaNote:"Tus visitantes pueden añadir la web a su pantalla de inicio y abrirla sin conexión.",logoLabel:"Logo para el icono de la app (opcional)",logoBtn:"Subir logo",remove:"Quitar",logoNote:"Se usa como icono en la pantalla de inicio. Sin logo, Gitup usa tu primera foto o la inicial de tu nombre sobre tu color de acento.",credit:'© 2026 · Creado por <a href="https://easylandx.github.io" target="_blank" rel="noopener">easylandx</a>',goproT:"Mira qué desbloquea Gitup Pro",activeT:"Tus funciones Pro están desbloqueadas en este dispositivo",upTitle:"⭐ Gitup Pro",upClose:"Cerrar",upIntro:"Pro desbloquea:",
 upList:"<li><b>Las 6 plantillas</b> (Clásica y Suave son gratis).</li><li><b>Hasta 8 fotos</b> (3 son gratis).</li><li><b>Rellenar desde Google</b>: importa nombre, horario, teléfono, opiniones y fotos con un toque.</li>",
 upBuy:"Conseguir Gitup Pro",upHave:"¿Ya tienes un código de desbloqueo?",upGo:"Activar",upPh:"CÓDIGO",upNote:"Tu desbloqueo se guarda solo en este navegador, así que en otro navegador o dispositivo vuelve a escribir tu código.",
 f_tpl:"Las plantillas Atrevida, Elegante, Oscura y Galería son funciones Pro.",f_photos:"Usar más de 3 fotos es una función Pro.",f_fill:"Rellenar desde Google es una función Pro.",
@@ -2413,7 +2592,7 @@ function applyLang() {
   $("uilang").innerHTML = FLAG[L() === "es" ? "en" : "es"]; /* shows the flag of the language you will switch to */
   $("uilang").title = $("uilang").ariaLabel = tr("switchTo");
   if (!$("msg").querySelector("a")) say("");
-  applyPro(); drawTpls(); drawTypes(); markTpl(); renderHelp(); showHost();
+  applyPro(); drawTpls(); drawTypes(); markTpl(); renderHelp(); showHost(); uzRender();
 }
 $("lang").addEventListener("change", applyLang);
 $("uilang").onclick = () => { $("lang").value = L() === "es" ? "en" : "es"; applyLang(); preview(); };
