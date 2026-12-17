@@ -215,7 +215,7 @@ soft:(c,fg)=>`body{${tint(c,14)};color:#201b1d}main{text-align:center}.hero,ul,.
 a.b{border-radius:99px;background:${c};color:${fg};box-shadow:0 8px 20px ${c}55}.cta{padding:6px 16px}.g img{border-radius:20px}`
 };
 /* ===== Business types: detection + design and content per type. No type = the generic page. ===== */
-const TYPES = {
+const BASES = {
 food:{k:"food",color:"#b5451b",ld:"Restaurant",lay:"menu",label:["Restaurante, café o bar","Restaurant, café or bar"],cta:["Reservar mesa","Book a table"],msg:["Hola, quisiera reservar una mesa.","Hi, I'd like to book a table."],svcH:["Carta","Menu"],hrsH:["Horario","Opening hours"],ph:["Menú del día - 14 €","Daily menu - 14 €"]},
 beauty:{k:"beauty",color:"#b76e79",ld:"BeautySalon",lay:"menu",label:["Belleza, peluquería o estética","Beauty, hair or aesthetics"],cta:["Pedir cita","Book an appointment"],msg:["Hola, quisiera pedir cita.","Hi, I'd like to book an appointment."],svcH:["Tratamientos","Treatments"],hrsH:["Horario","Opening hours"],ph:["Manicura semipermanente - 25 €","Gel manicure - 25 €"],
   st:{h:["Reserva tu cita","Book your visit"],s:[["Escríbenos por WhatsApp","Elige día y hora","Ven y relájate"],["Message us on WhatsApp","Pick a day and time","Come and relax"]]}},
@@ -229,8 +229,62 @@ pro:{k:"pro",color:"#1f4e79",ld:"ProfessionalService",lay:"cards",label:["Servic
 stay:{k:"stay",color:"#8a6d3b",ld:"LodgingBusiness",lay:"cards",label:["Hotel o alojamiento","Hotel or lodging"],cta:["Reservar","Book now"],msg:["Hola, quisiera reservar una estancia.","Hi, I'd like to book a stay."],svcH:["Habitaciones y servicios","Rooms and amenities"],hrsH:["Recepción y horarios","Reception and hours"],ph:["Habitación doble - 90 € / noche","Double room - 90 € / night"],
   st:{h:["Reserva tu estancia","Book your stay"],s:[["Escríbenos con tus fechas","Te confirmamos disponibilidad","Prepárate para llegar"],["Message us your dates","We confirm availability","Get ready to arrive"]]}}
 };
+
+/* ===== 28 business types in 14 groups. Each one reuses the best of the 7 designs above (base) and overrides labels, colour, texts and schema.org type ===== */
+const mk = (base, k, color, ld, label, over) => ({...BASES[base], base, k, color, ld, label, ...over});
+const TYPES = {};
+const GROUPS = [
+{e:"🌿", l:["Naturaleza y aire libre","Outdoors & Nature"], t:[
+ mk("stay","rural","#5b7a3a","LodgingBusiness",["Alojamiento rural","Rural accommodation"],{msg:["Hola, quisiera reservar una estancia en vuestro alojamiento rural.","Hi, I'd like to book a stay at your rural accommodation."]}),
+ mk("shop","florist","#c2587a","Florist",["Floristerías y diseño floral","Florists & floral designers"],{cta:["Pedir un ramo","Order flowers"],msg:["Hola, quisiera encargar un ramo.","Hi, I'd like to order a bouquet."],svcH:["Ramos y composiciones","Bouquets and arrangements"],ph:["Ramo de temporada - desde 25 €","Seasonal bouquet - from 25 €"]})]},
+{e:"🧠", l:["Mente y sanación","Mind & Healing"], t:[
+ mk("health","psych","#5a7f8c","MedicalBusiness",["Psicólogos y consultas","Psychologists & practices"],{cta:["Pedir primera sesión","Book a first session"],msg:["Hola, quisiera pedir una primera sesión.","Hi, I'd like to book a first session."],svcH:["Terapias y servicios","Therapies and services"],hrsH:["Horario de consulta","Session hours"],ph:["Sesión individual - 60 €","Individual session - 60 €"],st:{h:["Cómo empezar","How to start"],s:[["Escríbenos o llámanos","Agendamos una primera sesión","Empezamos a trabajar juntos"],["Message or call us","We schedule a first session","We start working together"]]}}),
+ mk("beauty","tarot","#6b4c9a","LocalBusiness",["Astrología y tarot","Astrology & tarot readers"],{cta:["Reservar lectura","Book a reading"],msg:["Hola, quisiera reservar una lectura.","Hi, I'd like to book a reading."],svcH:["Lecturas y consultas","Readings and consultations"],ph:["Lectura de tarot - 35 €","Tarot reading - 35 €"],st:{h:["Reserva tu lectura","Book your reading"],s:[["Escríbenos por WhatsApp","Elige día y hora","Recibe tu lectura"],["Message us on WhatsApp","Pick a day and time","Receive your reading"]]}})]},
+{e:"🎒", l:["Preparación","Preparedness"], t:[
+ mk("pro","prep","#4a5d3a","ProfessionalService",["Consultores de preparación ante emergencias","Emergency preparedness consultants"],{msg:["Hola, quisiera una consulta de preparación ante emergencias.","Hi, I'd like an emergency preparedness consultation."],ph:["Plan familiar de emergencia - 120 €","Family emergency plan - 120 €"],st:{h:["Cómo trabajamos","How we work"],s:[["Evaluamos tus riesgos","Diseñamos tu plan y tu kit","Te formamos para actuar"],["We assess your risks","We design your plan and kit","We train you to act"]]}})]},
+{e:"🧘", l:["Bienestar y fitness","Wellness & Fitness"], t:[
+ mk("fitness","pilates","#d1786a","SportsActivityLocation",["Estudios de Pilates","Pilates studios"],{}),
+ mk("fitness","yoga","#7a8f5c","SportsActivityLocation",["Profesores y estudios de yoga","Yoga teachers & studios"],{ph:["Clase de yoga - 10 €","Yoga class - 10 €"],st:{h:["Empieza hoy","Start today"],s:[["Escríbenos","Elige tu clase","Practica"],["Message us","Pick your class","Practise"]]}}),
+ mk("health","nutri","#4f8a4b","MedicalBusiness",["Nutricionistas y dietistas","Nutritionists & dietitians"],{svcH:["Consultas y planes","Consultations and plans"],ph:["Primera consulta - 50 €","First consultation - 50 €"],st:{h:["Cómo empezar","How to start"],s:[["Escríbenos o llámanos","Hacemos tu primera consulta","Seguimos tu plan juntos"],["Message or call us","We hold your first consultation","We follow your plan together"]]}})]},
+{e:"🎨", l:["Creativos y artesanos","Creative & Makers"], t:[
+ mk("shop","ceramic","#b8643a","Store",["Ceramistas y estudios de cerámica","Ceramic artists & pottery studios"],{cta:["Preguntar por una pieza","Ask about a piece"],msg:["Hola, quisiera información sobre una pieza.","Hi, I'd like information about a piece."],svcH:["Piezas y talleres","Pieces and workshops"],ph:["Taza de cerámica - 18 €","Ceramic mug - 18 €"]}),
+ mk("pro","photo","#3a3f47","ProfessionalService",["Fotógrafos","Photographers"],{msg:["Hola, quisiera información sobre una sesión de fotos.","Hi, I'd like information about a photo session."],svcH:["Sesiones y servicios","Sessions and services"],ph:["Sesión de retrato - 120 €","Portrait session - 120 €"],st:{h:["Cómo trabajamos","How we work"],s:[["Cuéntanos tu idea","Te enviamos presupuesto y fecha","Hacemos la sesión y entregamos las fotos"],["Tell us your idea","We send a quote and a date","We do the shoot and deliver the photos"]]}})]},
+{e:"🛍️", l:["Tiendas y comercio","Shops & Retail"], t:[
+ mk("shop","boutique","#a8476a","ClothingStore",["Boutiques de moda","Fashion boutiques"],{cta:["Preguntar por una prenda","Ask about an item"],msg:["Hola, quisiera información sobre una prenda.","Hi, I'd like information about an item."],svcH:["Colecciones y categorías","Collections and categories"],ph:["Vestido de lino - 69 €","Linen dress - 69 €"]}),
+ mk("shop","books","#7a4e2d","BookStore",["Librerías","Bookstores"],{cta:["Preguntar por un libro","Ask about a book"],msg:["Hola, quisiera información sobre un libro.","Hi, I'd like information about a book."],svcH:["Secciones y novedades","Sections and new arrivals"],ph:["Novela contemporánea - 19 €","Contemporary novel - 19 €"]})]},
+{e:"💄", l:["Belleza","Beauty"], t:[
+ mk("beauty","hair","#b76e79","HairSalon",["Peluquerías y estilistas","Hair stylists & hair salons"],{svcH:["Servicios","Services"],ph:["Corte y peinado - 25 €","Cut and style - 25 €"]}),
+ mk("beauty","nails","#d6577f","NailSalon",["Salones de uñas y manicura","Nail salons & manicure"],{}),
+ mk("beauty","skin","#b08968","HealthAndBeautyBusiness",["Esteticistas y cuidado de la piel","Estheticians & skincare specialists"],{ph:["Limpieza facial - 45 €","Facial cleanse - 45 €"]})]},
+{e:"🍞", l:["Comida y bebida","Food & Drink"], t:[
+ mk("food","cafe","#8a5a3b","CafeOrCoffeeShop",["Cafeterías independientes","Independent cafés & coffee shops"],{ph:["Café con leche - 2,20 €","Flat white - 2.20 €"]}),
+ mk("food","bakery","#c8873a","Bakery",["Panaderías y alimentación especializada","Bakeries & specialty food"],{cta:["Hacer un encargo","Place an order"],msg:["Hola, quisiera hacer un encargo.","Hi, I'd like to place an order."],svcH:["Nuestros productos","Our products"],ph:["Hogaza de masa madre - 4,50 €","Sourdough loaf - 4.50 €"]})]},
+{e:"🎵", l:["Música y eventos","Music & Events"], t:[
+ mk("fitness","dance","#c2417a","SportsActivityLocation",["Profesores y escuelas de baile","Dance teachers & dance studios"],{ph:["Clase de baile - 12 €","Dance class - 12 €"]})]},
+{e:"📚", l:["Educación y aprendizaje","Education & Learning"], t:[
+ mk("pro","lang","#2f6f8f","EducationalOrganization",["Academias de idiomas y clases particulares","Language schools & academic tutoring"],{cta:["Preguntar por un curso","Ask about a course"],msg:["Hola, quisiera información sobre los cursos.","Hi, I'd like information about your courses."],svcH:["Cursos y clases","Courses and classes"],hrsH:["Horario de clases","Class schedule"],ph:["Inglés B2, grupo - 60 € / mes","English B2, group - 60 € / month"],st:{h:["Cómo empezar","How to start"],s:[["Cuéntanos tu nivel y tu objetivo","Te proponemos curso y horario","Empiezas las clases"],["Tell us your level and goal","We suggest a course and schedule","You start your classes"]]}})]},
+{e:"🐾", l:["Mascotas y animales","Pets & Animal Care"], t:[
+ mk("beauty","groomer","#3f9aa3","LocalBusiness",["Peluquería canina y felina","Pet groomers & salons"],{msg:["Hola, quisiera pedir cita para mi mascota.","Hi, I'd like to book an appointment for my pet."],svcH:["Servicios","Services"],ph:["Baño y corte - 35 €","Bath and trim - 35 €"],st:{h:["Reserva la cita","Book the visit"],s:[["Escríbenos por WhatsApp","Elige día y hora","Trae a tu mascota"],["Message us on WhatsApp","Pick a day and time","Bring your pet in"]]}}),
+ mk("health","vet","#2f8f6b","VeterinaryCare",["Clínicas veterinarias","Veterinary clinics"],{msg:["Hola, quisiera pedir cita para mi mascota.","Hi, I'd like to book an appointment for my pet."],svcH:["Servicios veterinarios","Veterinary services"],ph:["Consulta general - 35 €","General consultation - 35 €"],st:{h:["Cómo pedir cita","How to book"],s:[["Escríbenos o llámanos","Buscamos el mejor horario","Atendemos a tu mascota"],["Message or call us","We find the best time","We care for your pet"]]}})]},
+{e:"💼", l:["Profesionales","Professional"], t:[
+ mk("pro","lawyer","#1f3a5f","Attorney",["Abogados y servicios jurídicos","Lawyers & legal services"],{cta:["Pedir consulta","Book a consultation"],msg:["Hola, quisiera pedir una consulta jurídica.","Hi, I'd like to book a legal consultation."],svcH:["Áreas de práctica","Practice areas"],ph:["Primera consulta - 50 €","First consultation - 50 €"],st:{h:["Cómo trabajamos","How we work"],s:[["Cuéntanos tu caso","Te explicamos opciones y honorarios","Empezamos a trabajar"],["Tell us your case","We explain options and fees","We get to work"]]}}),
+ mk("pro","realtor","#8a3b2e","RealEstateAgent",["Agentes inmobiliarios independientes","Independent real estate sales professionals"],{cta:["Preguntar por una propiedad","Ask about a property"],msg:["Hola, quisiera información sobre una propiedad.","Hi, I'd like information about a property."],svcH:["Propiedades y servicios","Properties and services"],ph:["Venta de vivienda - comisión 3 %","Home sale - 3 % commission"],st:{h:["Cómo trabajamos","How we work"],s:[["Hablamos de lo que buscas o vendes","Te propongo un plan y propiedades","Te acompaño hasta la firma"],["We talk about what you buy or sell","I suggest a plan and properties","I stay with you until closing"]]}})]},
+{e:"🏠", l:["Hogar, reformas y mantenimiento","Home, Renovation & Maintenance"], t:[
+ mk("pro","reno","#c0622b","HomeAndConstructionBusiness",["Empresas de reformas","Home renovation companies"],{}),
+ mk("pro","plumber","#1e7aa8","Plumber",["Fontaneros y desatascos","Plumbers & drain unblocking"],{msg:["Hola, necesito un fontanero.","Hi, I need a plumber."],ph:["Desatasco - desde 60 €","Drain unblocking - from 60 €"]}),
+ mk("pro","electrician","#e0a100","Electrician",["Electricistas","Electricians"],{msg:["Hola, necesito un electricista.","Hi, I need an electrician."],ph:["Revisión de instalación - 60 €","Installation check - 60 €"]})]},
+{e:"📍", l:["Servicios locales, salud y movilidad","Local Services, Health & Mobility"], t:[
+ mk("health","dental","#2a9bb5","Dentist",["Clínicas dentales","Dental clinics"],{svcH:["Tratamientos","Treatments"],ph:["Limpieza dental - 45 €","Dental cleaning - 45 €"]}),
+ mk("health","physio","#0f8b8d","MedicalBusiness",["Fisioterapia","Physiotherapy"],{ph:["Sesión de fisioterapia - 40 €","Physiotherapy session - 40 €"]})]}
+];
+GROUPS.forEach(g => { g.t.forEach(t => TYPES[t.k] = t); g.t = g.t.map(t => t.k); });
+/* old saved values (before the 28 types) map to the closest new type */
+const LEGACY = {food:"cafe",beauty:"hair",health:"physio",fitness:"yoga",shop:"boutique",pro:"lawyer",stay:"rural"};
+const curBT = b => { const t = TYPES[$("btype").value]; return t && t.base === b ? t : BASES[b]; };
+
 /* keywords (Spanish + English + Google place types); first matching type wins, in this order */
-const TYPE_KW = [
+/* old broad keywords, kept as a fallback and mapped to a default type */
+const OLD_KW = [
 ["stay","hotel|hostal|hostel|apartament|alojamiento|lodging|b&b|bed and breakfast|bed & breakfast|casa rural|guest ?house|resort|camping|vacacional|pensi[oó]n|posada|parador"],
 ["health","cl[ií]nic|dentist|dental|m[eé]dic|medical|doctor|dr\\.|dra\\.|fisioter|physio|psic[oó]log|psycholog|nutri|podolog|veterinar|[oó]ptic|optic|farmacia|pharmacy|osteopat|terapia|therapy|hospital|salud|health|dermat|pediatr|ginecol|cardiolog|otorrino|hemat|oftalm|logoped|quiropr|chiropr"],
 ["beauty","peluquer|barber|belleza|beauty|nails|u[ñn]as|manicur|pedicur|est[eé]tic|aesthetic|spa(?![a-z])|pesta[ñn]as|lash|cejas|brow|depilaci|l[aá]ser|laser|hair|sal[oó]n|salon|maquillaje|makeup|tattoo|tatuaj|masaj|massage|cosmet|skin ?care|keratin|microblading"],
@@ -239,6 +293,39 @@ const TYPE_KW = [
 ["shop","tienda|shop(?![a-z])|store(?![a-z])|boutique|librer|bookstore|florister|florist|flower|jugueter|toy|ropa|clothing|joyer|jewel|supermercado|supermarket|mercado|market(?![a-z])|regalo|gift|vinoteca|zapater|shoe|moda|fashion|outlet|decoraci|muebl|furniture|electr[oó]nic|bicicl|bike|papeler|estanco"],
 ["pro","abogad|lawyer|law(?![a-z])|legal|asesor|gestor|contab|account|inmobiliar|real estate|fontaner|plumb|electricist|electrician|cerrajer|locksmith|reforma|construc|contractor|pintor|painter|mudanza|moving|taller|mechanic|mec[aá]nic|car repair|autoescuela|seguros|insurance|consult|agencia|agency|arquitect|architect|notar|limpieza|cleaning|fotogr|photograph|dise[ñn]|design|ingenier|engineer|traduc|finance"]
 ].map(([k,w]) => [k, new RegExp("(?:^|[^a-záéíóúüñ])(?:" + w + ")", "i")]);
+
+const KW = [
+["tarot","tarot|astrolog|hor[oó]scopo|vidente|numerolog"],
+["psych","psic[oó]log|psycholog|psiquiatr|psychiatr|psicoterap|psychotherap|counsel|terapeuta"],
+["nutri","nutri|diet[eé]t|dietitian"],
+["pilates","pilates"],
+["yoga","yoga|meditaci|mindful"],
+["dance","danza|dance|baile|ballet|flamenco|bachata|salsa"],
+["vet","veterinar|vet(?![a-z])|animal hospital"],
+["groomer","canin|felin|groom|mascota|pet(?![a-z])"],
+["dental","dental|dentist|dentista|ortodon|orthodon|odontolog"],
+["physio","fisioter|physio|osteopat|quiropr|chiropr|rehabilit"],
+["plumber","fontaner|plumb|desatasc|drain"],
+["electrician","electricist|electrician|el[eé]ctric"],
+["reno","reforma|renovation|construc|contractor|pintor|painter|alba[ñn]il|carpinter"],
+["realtor","inmobiliar|real estate|realtor|property"],
+["lawyer","abogad|lawyer|law(?![a-z])|legal|jur[ií]dic|notar|attorney|asesor|gestor"],
+["prep","emergenc|preparedness|survival|supervivencia|prepper|protecci[oó]n civil|primeros auxilios|first aid"],
+["photo","fot[oó]gr[aá]f|photograph|photo studio"],
+["ceramic","cer[aá]mic|ceramic|pottery|alfarer"],
+["florist","florister|florist|flower|flores|floral"],
+["books","librer|book ?store|book ?shop|libros"],
+["bakery","panader|bakery|pasteler|pastry|helader|ice cream|reposter|obrador|delicatessen|gourmet|charcuter|queser|cheese|chocolat|specialty food"],
+["nails","nails?(?![a-z])|u[ñn]as|manicur|pedicur"],
+["hair","peluquer|barber|hair|cabello|estilista|stylist"],
+["skin","est[eé]tic|aesthetic|skin ?care|facial|cosmet|depilaci|l[aá]ser|laser|lash|pesta[ñn]as|cejas|brow|microblading|spa(?![a-z])|beauty|belleza|masaj|massage"],
+["cafe","caf[eé](?![a-z])|cafeter|coffee|bistro|brunch"],
+["boutique","boutique|moda|fashion|ropa|clothing|vestid|dress"],
+["lang","idioma|language|academia|tutor|clases particulares|ingl[eé]s|english|franc[eé]s|alem[aá]n|school|escuela"],
+["rural","casa rural|alojamiento rural|rural|agroturismo|agritourism|farm ?stay|glamping|mas[ií]a|cortijo|finca|caba[ñn]a|cabin"]
+].map(([k,w]) => [k, new RegExp("(?:^|[^a-záéíóúüñ])(?:" + w + ")", "i")]);
+const FALLBACK = {stay:"rural",health:"physio",beauty:"hair",fitness:"yoga",food:"cafe",shop:"boutique",pro:"lawyer"};
+const TYPE_KW = [...KW, ...OLD_KW.map(([k,re]) => [FALLBACK[k], re])];
 const matchType = str => { for (const [k,re] of TYPE_KW) if (re.test(str)) return k; return ""; };
 /* Google place types first (the primary type comes first), then free text: name, description, what the user typed */
 function detectType(types, text) {
@@ -247,8 +334,8 @@ function detectType(types, text) {
 }
 let typeManual = false, colorTouched = false;
 function drawTypes() {
-  const s = $("btype"), v = s.value, es = L() === "es";
-  s.innerHTML = `<option value="">${tr("btAuto")}</option>` + Object.values(TYPES).map(b => `<option value="${b.k}">${b.label[es?0:1]}</option>`).join("");
+  const s = $("btype"), es = L() === "es"; let v = s.value; if (!TYPES[v] && LEGACY[v]) v = LEGACY[v];
+  s.innerHTML = `<option value="">${tr("btAuto")}</option>` + GROUPS.map(g => `<optgroup label="${g.e} ${g.l[es?0:1]} (${g.t.length})">${g.t.map(k => `<option value="${k}">${TYPES[k].label[es?0:1]}</option>`).join("")}</optgroup>`).join("");
   s.value = v;
   $("services").placeholder = TYPES[v] ? TYPES[v].ph[es?0:1] : tr("svcph");
 }
@@ -417,7 +504,7 @@ ${live ? 'if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.j
 /* ===== Beauty, hair or aesthetics: lash-studio design (from lash.html), filled with the form's fields, colour and template ===== */
 function beautyPage(o) {
   const {es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp, ig, fb, web} = o;
-  const T = (a, b) => es ? a : b, P = TPLS[tpl], dark = lum(P.bg) < .2, bt = TYPES.beauty;
+  const T = (a, b) => es ? a : b, P = TPLS[tpl], dark = lum(P.bg) < .2, bt = curBT("beauty");
   const lines = id => $(id).value.split("\n").map(x => x.trim()).filter(Boolean);
   const svc = lines("services").map(x => { const m = x.match(/^(.+?)\s+[-–\u2014]\s+([^-–\u2014]*\d[^-–\u2014]*)$/); return m ? [m[1], m[2]] : [x, ""]; });
   const hrs = lines("hours"), addr = $("addr").value.trim(), bio = $("bio").value.trim(), rate = $("rating").value.trim();
@@ -517,7 +604,7 @@ ${live ? 'if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.j
 /* ===== Health, clinic or wellness: physio-clinic design (from fisio.html), filled with the form's fields, colour and template ===== */
 function healthPage(o) {
   const {es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp, ig, fb, web} = o;
-  const T = (a, b) => es ? a : b, P = TPLS[tpl], dark = lum(P.bg) < .2, bt = TYPES.health;
+  const T = (a, b) => es ? a : b, P = TPLS[tpl], dark = lum(P.bg) < .2, bt = curBT("health");
   const lines = id => $(id).value.split("\n").map(x => x.trim()).filter(Boolean);
   const svc = lines("services").map(x => { const m = x.match(/^(.+?)\s+[-–\u2014]\s+([^-–\u2014]*\d[^-–\u2014]*)$/); return m ? [m[1], m[2]] : [x, ""]; });
   const hrs = lines("hours"), addr = $("addr").value.trim(), bio = $("bio").value.trim(), rate = $("rating").value.trim();
@@ -610,7 +697,7 @@ ${live ? 'if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.j
 /* ===== Sport, gym or training: pilates-studio design (from pilates.html), filled with the form's fields, colour and template ===== */
 function fitnessPage(o) {
   const {es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp, ig, fb, web} = o;
-  const T = (a, b) => es ? a : b, P = TPLS[tpl], dark = lum(P.bg) < .2, bt = TYPES.fitness;
+  const T = (a, b) => es ? a : b, P = TPLS[tpl], dark = lum(P.bg) < .2, bt = curBT("fitness");
   const lines = id => $(id).value.split("\n").map(x => x.trim()).filter(Boolean);
   const svc = lines("services").map(x => { const m = x.match(/^(.+?)\s+[-–\u2014]\s+([^-–\u2014]*\d[^-–\u2014]*)$/); return m ? [m[1], m[2]] : [x, ""]; });
   const hrs = lines("hours"), addr = $("addr").value.trim(), bio = $("bio").value.trim(), rate = $("rating").value.trim();
@@ -725,7 +812,7 @@ ${live ? '<script>if("serviceWorker" in navigator)navigator.serviceWorker.regist
 /* ===== Shop or store: boutique design (from shop.html), filled with the form's fields, colour and template ===== */
 function shopPage(o) {
   const {es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp, ig, fb, web} = o;
-  const T = (a, b) => es ? a : b, P = TPLS[tpl], dark = lum(P.bg) < .2, bt = TYPES.shop;
+  const T = (a, b) => es ? a : b, P = TPLS[tpl], dark = lum(P.bg) < .2, bt = curBT("shop");
   const lines = id => $(id).value.split("\n").map(x => x.trim()).filter(Boolean);
   const svc = lines("services").map(x => { const m = x.match(/^(.+?)\s+[-–\u2014]\s+([^-–\u2014]*\d[^-–\u2014]*)$/); return m ? [m[1], m[2]] : [x, ""]; });
   const hrs = lines("hours"), addr = $("addr").value.trim(), bio = $("bio").value.trim(), rate = $("rating").value.trim();
@@ -801,7 +888,7 @@ ${live ? '<script>if("serviceWorker" in navigator)navigator.serviceWorker.regist
 /* ===== Professional services or trades: wellness-coach design (from wellness.html), filled with the form's fields, colour and template ===== */
 function proPage(o) {
   const {es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp, ig, fb, web} = o;
-  const T = (a, b) => es ? a : b, P = TPLS[tpl], dark = lum(P.bg) < .2, bt = TYPES.pro;
+  const T = (a, b) => es ? a : b, P = TPLS[tpl], dark = lum(P.bg) < .2, bt = curBT("pro");
   const lines = id => $(id).value.split("\n").map(x => x.trim()).filter(Boolean);
   const svc = lines("services").map(x => { const m = x.match(/^(.+?)\s+[-–\u2014]\s+([^-–\u2014]*\d[^-–\u2014]*)$/); return m ? [m[1], m[2]] : [x, ""]; });
   const hrs = lines("hours"), addr = $("addr").value.trim(), bio = $("bio").value.trim(), rate = $("rating").value.trim();
@@ -889,7 +976,7 @@ ${script}
 /* ===== Hotel or lodging: country-notebook design (from rental.html), filled with the form's fields, colour and template ===== */
 function stayPage(o) {
   const {es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp, ig, fb, web} = o;
-  const T = (a, b) => es ? a : b, P = TPLS[tpl], bt = TYPES.stay, x = es ? 0 : 1;
+  const T = (a, b) => es ? a : b, P = TPLS[tpl], bt = curBT("stay"), x = es ? 0 : 1;
   const lines = id => $(id).value.split("\n").map(v => v.trim()).filter(Boolean);
   const svc = lines("services").map(v => { const m = v.match(/^(.+?)\s+[-–\u2014]\s+([^-–\u2014]*\d[^-–\u2014]*)$/); return m ? [m[1], m[2]] : [v, ""]; });
   const rooms = svc.filter(s => s[1]), amen = svc.filter(s => !s[1]).map(s => s[0]);
@@ -1033,13 +1120,13 @@ function page(live) {
 <meta property="og:image" content="${ogImg}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${esc(name)}"><meta property="og:locale" content="${es ? "es_ES" : "en_US"}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${ogImg}">
 <script type="application/ld+json">${JSON.stringify(ld).replace(/</g,"\\u003c")}<\/script>` : "");
-  if (bt && bt.k === "health") return healthPage({es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp: isUrl(mp) ? mp : "", ig, fb, web});
-  if (bt && bt.k === "beauty") return beautyPage({es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp: isUrl(mp) ? mp : "", ig, fb, web});
-  if (bt && bt.k === "fitness") return fitnessPage({es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp: isUrl(mp) ? mp : "", ig, fb, web});
-  if (bt && bt.k === "shop") return shopPage({es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp: isUrl(mp) ? mp : "", ig, fb, web});
-  if (bt && bt.k === "pro") return proPage({es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp: isUrl(mp) ? mp : "", ig, fb, web});
-  if (bt && bt.k === "stay") return stayPage({es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp: isUrl(mp) ? mp : "", ig, fb, web});
-  if (bt && bt.k === "food") return cafePage({es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp: isUrl(mp) ? mp : "", ig, fb, web});
+  if (bt && bt.base === "health") return healthPage({es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp: isUrl(mp) ? mp : "", ig, fb, web});
+  if (bt && bt.base === "beauty") return beautyPage({es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp: isUrl(mp) ? mp : "", ig, fb, web});
+  if (bt && bt.base === "fitness") return fitnessPage({es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp: isUrl(mp) ? mp : "", ig, fb, web});
+  if (bt && bt.base === "shop") return shopPage({es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp: isUrl(mp) ? mp : "", ig, fb, web});
+  if (bt && bt.base === "pro") return proPage({es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp: isUrl(mp) ? mp : "", ig, fb, web});
+  if (bt && bt.base === "stay") return stayPage({es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp: isUrl(mp) ? mp : "", ig, fb, web});
+  if (bt && bt.base === "food") return cafePage({es, c, fg, tpl, name, title, seo, live, src, wa, tel, mp: isUrl(mp) ? mp : "", ig, fb, web});
   return `<!doctype html><html lang="${es?"es":"en"}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${esc(title)}</title>${seo}<meta name="theme-color" content="${c}">
@@ -1050,7 +1137,7 @@ ul{list-style:none;padding:0}li{padding:12px}a.b{display:block;margin:12px 0;pad
 .soc{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:12px 0 4px}.soc a{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;text-decoration:none;box-shadow:0 2px 8px #0002}.soc svg{width:22px;height:22px}
 a{color:inherit}small{display:block;margin-top:32px;opacity:.6;text-align:center}.bio{white-space:pre-line}
 ${CSS[tpl](c,fg,!!photos[0])}.rv{margin:12px 0;padding:14px;border-radius:14px;background:rgba(128,128,128,.12)}
-${bt ? TCSS[bt.k](c,fg) : ""}</style></head><body${bt ? ` class="t-${bt.k}"` : ""}><main>
+${bt ? TCSS[bt.base](c,fg) : ""}</style></head><body${bt ? ` class="t-${bt.base}"` : ""}><main>
 <header class="hero">${photos[0]?`<img src="${src(photos[0],0)}" alt="${esc(bizName())}">`:""}<div class="hd"><h1>${esc(bizName())}</h1><p class="bio">${v("bio")}</p>${rate?`<p>⭐ ${rate}${es?" reseñas":" reviews"}</p>`:""}</div></header>
 ${wa||tel||mp||ig||fb||web?`<div class="cta">${wa?`<a class="b" href="${waHref}">${waLabel}</a>`:""}${tel?`<a class="b" href="tel:${tel}">${es?"Llamar":"Call"}</a>`:""}${mp?`<a class="b" href="${esc(mp)}">${es?"Cómo llegar":"Get directions"}</a>`:""}${soc}</div>`:""}
 ${svcBlock}
@@ -1478,7 +1565,7 @@ const saveDraft = () => store("sessionStorage", GU.draft, JSON.stringify({v: GU_
 function restoreDraft() {
   try {
     const d = JSON.parse(store("sessionStorage", GU.draft)); store("sessionStorage", GU.draft, null);
-    GU_FIELDS.forEach((f,i) => { if (d.v[i] !== undefined) $(f).value = d.v[i]; });
+    GU_FIELDS.forEach((f,i) => { if (d.v[i] !== undefined) $(f).value = f === "btype" && LEGACY[d.v[i]] ? LEGACY[d.v[i]] : d.v[i]; });
     photos = d.photos || []; typeManual = !!$("btype").value; colorTouched = true;
     applyLang(); markTpl(); preview();
   } catch {}
@@ -1623,7 +1710,7 @@ en:{share:"Turn your Google listing into a website with Gitup:",label:"Share on 
 <div class="one"><h3>🚀 Publishing to GitHub</h3><p>Create a free account at <a href="https://github.com/signup" target="_blank" rel="noopener">github.com/signup</a>, then a fine-grained token at <a href="https://github.com/settings/tokens?type=beta" target="_blank" rel="noopener">github.com/settings/tokens?type=beta</a>: choose <b>All repositories</b>, give <b>Read and write</b> access to <b>Administration</b>, <b>Contents</b> and <b>Pages</b>, and leave <b>Metadata</b> on Read-only.</p><p>Type your GitHub username and paste the token, then press <b>Publish to my GitHub</b>. Gitup creates a <b>public repository in your own account</b>, named after <b>Page address</b>, uploads the site and turns on <b>GitHub Pages</b>. You do not need to create a repository or a branch first. No account? Use <b>Download ZIP</b>.</p><p>Your site goes live at <b>your-username.github.io/page-address</b>. The first time it can take 30–60 seconds to appear. Gitup shows the link to the site and to the repository. Your token stays in this browser and is only sent to GitHub.</p></div>
 <div class="one"><h3>🚀 Publishing to Netlify or Vercel</h3><p>Instead of GitHub, press <b>Publish to my Netlify</b> or <b>Publish to my Vercel</b>. You sign in on the host and allow access, with no token, and the site is created in <b>your own account</b> at <b>.netlify.app</b> or <b>.vercel.app</b>.</p><p>Vercel's free Hobby plan is for non-commercial use only, so a business site needs a paid plan.</p></div>
 <details><summary>What does Google fill in?</summary><p>Name, description, address, phone, opening hours, rating, some reviews and photos. Services are not in Google: add them by hand. Import <b>only your own business</b> and review the reviews and photos you keep.</p></details>
-<details><summary>Business types</summary><p>Gitup tries to detect yours, and you can change it in <b>Business type</b>: restaurant or café, beauty, health, sport, shop, professional services or hotel. Each has its own style, colour, section titles and WhatsApp button, such as <b>Book a table</b> or <b>Get a quote</b>, with the message already written.</p><p>Write services one per line. Add the price after a spaced dash: <b>Daily menu - 14 €</b>.</p></details>
+<details><summary>Business types</summary><p>Gitup tries to detect yours, and you can change it in <b>Business type</b>: 28 types in 14 groups, from cafés, bakeries and hair salons to clinics, yoga studios, lawyers, plumbers and rural stays. Each has its own style, colour, section titles and WhatsApp button, such as <b>Book a table</b> or <b>Get a quote</b>, with the message already written.</p><p>Write services one per line. Add the price after a spaced dash: <b>Daily menu - 14 €</b>.</p></details>
 <details><summary>What does your website include?</summary><ul><li>Buttons for WhatsApp, calls and directions, when you give those details.</li><li>Services, opening hours, photos and reviews.</li><li>It can be installed on a phone like an app.</li><li>Once published, it has the tags search engines read and a preview image for shared links.</li></ul></details>
 <details><summary>Changing or updating your site</summary><p>Edit the fields and press <b>Publish to my GitHub</b> again, from the same <b>Page address</b>, to update the same repository. Gitup only uploads the files that changed, and GitHub Pages takes a moment to show the new version.</p><p>If your account already has a repository with that name that Gitup did not publish for this business, you are asked before its website files are replaced.</p><p>To use your own domain, open the repository on GitHub, then <b>Settings → Pages</b>.</p></details>
 <details><summary>Free and Pro</summary><p><b>Free:</b> Classic and Soft templates and 3 photos. <b>Pro</b>: all templates, 8 photos and <b>Fill from Google</b>.</p><p>Tap <b>⭐ Pro</b> to get it or to enter your unlock code. The unlock is saved in this browser only, so enter the code again on another device.</p></details>
@@ -1634,7 +1721,7 @@ es:{share:"Convierte tu ficha de Google en una web con Gitup:",label:"Compartir 
 <div class="one"><h3>🚀 Publicar en GitHub</h3><p>Crea una cuenta gratuita en <a href="https://github.com/signup" target="_blank" rel="noopener">github.com/signup</a> y un token detallado en <a href="https://github.com/settings/tokens?type=beta" target="_blank" rel="noopener">github.com/settings/tokens?type=beta</a>: elige <b>All repositories</b>, da acceso <b>Read and write</b> a <b>Administration</b>, <b>Contents</b> y <b>Pages</b>, y deja <b>Metadata</b> en Read-only.</p><p>Escribe tu usuario de GitHub, pega el token y pulsa <b>Publicar en mi GitHub</b>. Gitup crea un <b>repositorio público en tu propia cuenta</b>, con el nombre de la <b>Dirección de tu página</b>, sube la web y activa <b>GitHub Pages</b>. No hace falta crear antes ningún repositorio ni rama. ¿Sin cuenta? Usa <b>Descargar ZIP</b>.</p><p>Tu web quedará en <b>tu-usuario.github.io/direccion</b>. La primera vez puede tardar entre 30 y 60 segundos en aparecer. Gitup te muestra el enlace a la web y al repositorio. Tu token se queda en este navegador y solo se envía a GitHub.</p></div>
 <div class="one"><h3>🚀 Publicar en Netlify o Vercel</h3><p>En lugar de GitHub, pulsa <b>Publicar en mi Netlify</b> o <b>Publicar en mi Vercel</b>. Inicias sesión en el alojamiento y das permiso, sin token, y la web se crea en <b>tu propia cuenta</b>, en <b>.netlify.app</b> o <b>.vercel.app</b>.</p><p>El plan Hobby gratuito de Vercel es solo para uso no comercial, así que una web de negocio necesita un plan de pago.</p></div>
 <details><summary>¿Qué rellena Google?</summary><p>Nombre, descripción, dirección, teléfono, horario, valoración, algunas opiniones y fotos. Los servicios no están en Google: añádelos a mano. Importa <b>solo tu propio negocio</b> y revisa las opiniones y fotos que conserves.</p></details>
-<details><summary>Tipos de negocio</summary><p>Gitup intenta detectar el tuyo y puedes cambiarlo en <b>Tipo de negocio</b>: restaurante o café, belleza, salud, deporte, tienda, servicios profesionales u hotel. Cada uno tiene su estilo, color, títulos y botón de WhatsApp, como <b>Reservar mesa</b> o <b>Pedir presupuesto</b>, con el mensaje ya escrito.</p><p>Escribe un servicio por línea. Añade el precio tras un guion entre espacios: <b>Menú del día - 14 €</b>.</p></details>
+<details><summary>Tipos de negocio</summary><p>Gitup intenta detectar el tuyo y puedes cambiarlo en <b>Tipo de negocio</b>: 28 tipos en 14 grupos, desde cafeterías, panaderías y peluquerías hasta clínicas, yoga, abogados, fontaneros y alojamientos rurales. Cada uno tiene su estilo, color, títulos y botón de WhatsApp, como <b>Reservar mesa</b> o <b>Pedir presupuesto</b>, con el mensaje ya escrito.</p><p>Escribe un servicio por línea. Añade el precio tras un guion entre espacios: <b>Menú del día - 14 €</b>.</p></details>
 <details><summary>¿Qué incluye tu web?</summary><ul><li>Botones de WhatsApp, llamada y cómo llegar, si das esos datos.</li><li>Servicios, horario, fotos y opiniones.</li><li>Se puede instalar en el móvil como una app.</li><li>Al publicarla, lleva las etiquetas que leen los buscadores y una imagen de vista previa para los enlaces compartidos.</li></ul></details>
 <details><summary>Cambiar o actualizar tu web</summary><p>Edita los campos y vuelve a pulsar <b>Publicar en mi GitHub</b>, con la misma <b>Dirección de tu página</b>, para actualizar el mismo repositorio. Gitup solo sube los archivos que han cambiado y GitHub Pages tarda un momento en mostrar la nueva versión.</p><p>Si tu cuenta ya tiene un repositorio con ese nombre que Gitup no publicó para este negocio, se te pregunta antes de reemplazar los archivos de su web.</p><p>Para usar tu propio dominio, abre el repositorio en GitHub y ve a <b>Settings → Pages</b>.</p></details>
 <details><summary>Gratis y Pro</summary><p><b>Gratis:</b> plantillas Clásica y Suave y 3 fotos. <b>Pro</b>: todas las plantillas, 8 fotos y <b>Rellenar desde Google</b>.</p><p>Toca <b>⭐ Pro</b> para conseguirlo o escribir tu código. El desbloqueo se guarda solo en este navegador, así que vuelve a escribir el código en otro dispositivo.</p></details>
