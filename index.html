@@ -33,6 +33,7 @@ main{max-width:960px;margin:auto;display:grid;gap:28px;grid-template-columns:rep
 :root{--grad:linear-gradient(135deg,#4285f4,#1a73e8 45%,#34a853 80%,#fbbc04);--btn:linear-gradient(135deg,#0b57d0,#1a73e8 50%,#34a853);accent-color:#1a73e8}
 h1{grid-column:1/-1;margin:0;font-size:2rem}h1 a{display:inline-flex;align-items:center;gap:12px;color:inherit;text-decoration:none}
 h1 b{font-weight:inherit}h1 img{width:48px;height:48px;border-radius:12px}h1 span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+input[type=file]{cursor:pointer;border-style:dashed;border-width:2px}#files.dragover,#logoRow.dragover{outline:3px dashed #1a73e8;outline-offset:2px;background:#e8f0fe}
 input:focus,textarea:focus,select:focus{outline:2px solid #0b57d0;outline-offset:1px;border-color:#1a73e8}
 input[type=color]{height:46px;padding:4px;cursor:pointer}
 #tpls{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -144,7 +145,7 @@ body.free #fill::after{content:"PRO";margin-left:8px;padding:1px 7px;border-radi
 <label class="chk"><input type="checkbox" id="pwa" checked><span data-ui="pwa">Installable app (PWA)</span></label>
 <small id="pwanote" data-ui="pwaNote" style="display:block;margin:4px 0 0;color:#566074;font-size:.82rem;line-height:1.4">Visitors can add your page to their home screen and open it offline.</small>
 <label for="logoBtn" data-ui="logoLabel">Logo for the app icon (optional)</label>
-<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button type="button" id="logoBtn" class="alt" data-ui="logoBtn" style="width:auto;padding:9px 16px">Upload logo</button><img id="logoThumb" alt="" hidden width="44" height="44" style="border-radius:10px;border:1px solid #cbd3e0;object-fit:contain;background:#fff"><button type="button" id="logoX" class="alt" data-ui="remove" hidden style="width:auto;padding:9px 16px">Remove</button></div>
+<div id="logoRow" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px;margin:-8px;border-radius:14px"><button type="button" id="logoBtn" class="alt" data-ui="logoBtn" style="width:auto;padding:9px 16px">Upload logo</button><img id="logoThumb" alt="" hidden width="44" height="44" style="border-radius:10px;border:1px solid #cbd3e0;object-fit:contain;background:#fff"><button type="button" id="logoX" class="alt" data-ui="remove" hidden style="width:auto;padding:9px 16px">Remove</button></div>
 <input type="file" id="logoFile" accept="image/*" hidden>
 <small data-ui="logoNote" style="display:block;margin:4px 0 0;color:#566074;font-size:.82rem;line-height:1.4">Used as the home-screen icon of your installable app. Without a logo, Gitup uses your first photo, or the first letter of your name on your accent colour.</small>
 <p id="pubmsg" role="status"></p>
@@ -1596,14 +1597,29 @@ async function shrink(file) {
   cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
   return cv.toDataURL("image/jpeg",.78);
 }
-$("files").onchange = async e => {
+async function addPhotos(list) {
   try {
-    const max = isPro() ? 8 : 3, picked = [...e.target.files];
+    const max = isPro() ? 8 : 3, picked = [...list].filter(f => /^image\//.test(f.type));
+    if (!picked.length) return;
     if (picked.length > max) needPro("photos");
     photos = await Promise.all(picked.slice(0, max).map(shrink)); preview();
   }
   catch { say(tr("badphoto")); }
-};
+}
+$("files").onchange = e => addPhotos(e.target.files);
+/* drag & drop: highlight the target while a file is over it, then hand the dropped files to the same handler */
+function dropZone(el, onFiles) {
+  let n = 0;
+  const has = e => e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+  el.addEventListener("dragenter", e => { if (!has(e)) return; e.preventDefault(); n++; el.classList.add("dragover"); });
+  el.addEventListener("dragover", e => { if (!has(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = "copy"; });
+  el.addEventListener("dragleave", () => { if (--n <= 0) { n = 0; el.classList.remove("dragover"); } });
+  el.addEventListener("drop", e => { if (!has(e)) return; e.preventDefault(); n = 0; el.classList.remove("dragover"); onFiles(e.dataTransfer.files); });
+}
+dropZone($("files"), addPhotos);
+dropZone($("logoRow"), l => { const f = [...l].find(f => /^image\//.test(f.type)); if (f) addLogoFile(f); });
+/* a file dropped outside a zone must not navigate the page away */
+["dragover", "drop"].forEach(t => window.addEventListener(t, e => { if (e.dataTransfer && [...e.dataTransfer.types].includes("Files")) e.preventDefault(); }));
 
 const WORKER = "https://git.paniaguai.workers.dev"; // Cloudflare Worker with the Google Places key (worker.js)
 /* Owner access: the key is saved in this browser only (see the #owner= link below) and sent as a header; the Worker checks it */
@@ -1693,10 +1709,8 @@ async function toPng(blob) {
 }
 function setLogo(data) { logo = data || ""; $("logoThumb").hidden = $("logoX").hidden = !logo; if (logo) $("logoThumb").src = logo; else $("logoThumb").removeAttribute("src"); }
 $("logoBtn").onclick = () => $("logoFile").click();
-$("logoFile").onchange = async e => {
-  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
-  try { setLogo(await toPng(f)); } catch { say(tr("badphoto")); }
-};
+async function addLogoFile(f) { try { setLogo(await toPng(f)); } catch { say(tr("badphoto")); } }
+$("logoFile").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) addLogoFile(f); };
 $("logoX").onclick = () => setLogo("");
 const hex2rgb = h => [1,3,5].map(i => parseInt(h.slice(i,i+2),16));
 const mixHex = (h, to, k) => "#" + hex2rgb(h).map((v,i) => Math.round(v + (to[i]-v)*k).toString(16).padStart(2,"0")).join("");
