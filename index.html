@@ -40,7 +40,7 @@ input[type=color]{height:46px;padding:4px;cursor:pointer}
 .tp.on{border-color:#1a73e8;box-shadow:0 0 0 3px #1a73e833}.tp i{display:block;position:relative;height:46px;border-radius:8px;margin-bottom:6px;border:1px solid #0001}
 .tp b,.tp u{position:absolute;left:12%;border-radius:4px}.tp b{top:22%;width:55%;height:7px;background:var(--ink)}.tp u{top:56%;width:72%;height:11px;background:var(--acc,#1a73e8)}
 details summary{color:#1a73e8;cursor:pointer;font-weight:600}#msg a,#pubmsg a{color:#1a73e8}#pubmsg{overflow-wrap:anywhere;font-weight:600;margin:12px 0 0}#pubmsg:empty{display:none}#pubmsg a{display:block}
-label{display:block;font-weight:600;margin:12px 0 4px}#suffix{display:block;margin:6px 0 0;overflow-wrap:anywhere}#userhint,#addrhint,#tokhint{display:block;margin:4px 0 0;color:#566074;font-size:.82rem;line-height:1.4}#tokhint:empty{display:none}#tokhint a{color:#1a73e8}label.chk{display:flex;gap:8px;align-items:flex-start;font-weight:400;font-size:.9rem;margin:8px 0 0;cursor:pointer}label.chk input{width:auto;flex:none;margin:3px 0 0;padding:0}details div[data-uih=php] ol{padding-left:1.2em;margin:8px 0}details div[data-uih=php] a{color:#1a73e8}
+label{display:block;font-weight:600;margin:12px 0 4px}#suffix{display:block;margin:6px 0 0;overflow-wrap:anywhere;font-size:.82rem;line-height:1.5}#suffix .adr{display:block;color:#566074}#suffix .adr b{display:inline-block;min-width:4.6em;font-weight:600}#suffix .adr.on{color:#1d2433}#suffix .adr.on b{color:#1a73e8}#userhint,#addrhint,#tokhint{display:block;margin:4px 0 0;color:#566074;font-size:.82rem;line-height:1.4}#tokhint:empty{display:none}#tokhint a{color:#1a73e8}label.chk{display:flex;gap:8px;align-items:flex-start;font-weight:400;font-size:.9rem;margin:8px 0 0;cursor:pointer}label.chk input{width:auto;flex:none;margin:3px 0 0;padding:0}details div[data-uih=php] ol{padding-left:1.2em;margin:8px 0}details div[data-uih=php] a{color:#1a73e8}
 input,textarea,select{width:100%;font:inherit;padding:11px;border:1px solid #bccbe0;border-radius:10px;background:#fff;color:inherit}
 button{width:100%;font:inherit;font-weight:700;padding:14px;margin-top:12px;border:0;border-radius:99px;background:var(--btn);color:#fff;text-shadow:0 1px 2px #0004;cursor:pointer}
 .pubrow{display:flex;flex-wrap:wrap;gap:0 10px}.pubrow button{flex:1 1 200px;width:auto}.pubrow button[aria-pressed="true"]{box-shadow:0 0 0 3px #1a73e855}body.h-netlify .ghonly,body.h-vercel .ghonly{display:none}
@@ -139,7 +139,7 @@ body.free #fill::after{content:"PRO";margin-left:8px;padding:1px 7px;border-radi
 <label for="ghtoken" class="ghonly" data-ui="ghtoken">GitHub fine-grained token</label><input id="ghtoken" class="ghonly" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…">
 <small id="tokhint" class="ghonly" data-uih="tokhint"></small>
 <label class="chk ghonly"><input type="checkbox" id="remember"><span data-ui="remember">Remember the token on this device (otherwise it is forgotten when you close the tab)</span></label>
-<label for="address" id="addrlabel">Page address = GitHub repository name (optional)</label><input id="address" maxlength="50" autocapitalize="none" placeholder="cafe-central"><small id="suffix">your-username.github.io/</small>
+<label for="address" id="addrlabel">Page address = GitHub repository name (optional)</label><input id="address" maxlength="50" autocapitalize="none" placeholder="cafe-central"><small id="suffix"><span class="adr on"><b>GitHub</b> your-username.github.io/my-page</span><span class="adr"><b>Netlify</b> my-page.netlify.app</span><span class="adr"><b>Vercel</b> my-page.vercel.app</span></small>
 <small id="addrhint">Leave blank to use your business name. After clicking Publish, the first GitHub Pages build usually takes ~30–60 seconds.</small>
 <label class="chk"><input type="checkbox" id="pwa" checked><span data-ui="pwa">Installable app (PWA)</span></label>
 <small id="pwanote" data-ui="pwaNote" style="display:block;margin:4px 0 0;color:#566074;font-size:.82rem;line-height:1.4">Visitors can add your page to their home screen and open it offline.</small>
@@ -1869,7 +1869,11 @@ const showHost = () => {
   const gh = hostSel === "github";
   $("addrlabel").textContent = tr(gh ? "address" : "addressH");
   $("addrhint").textContent = tr(gh ? "addrhint" : "addrhintH");
-  $("suffix").textContent = gh ? (ghUser().toLowerCase() || tr("userph")) + ".github.io/" + repoName() : (repoSlug($("address").value) || slug()) + HOST_SUFFIX[hostSel];
+  /* show the address format of all three hosts; the one in use is bold */
+  const nm = repoSlug($("address").value) || slug();
+  $("suffix").replaceChildren(...[["github", "GitHub", (ghUser().toLowerCase() || tr("userph")) + ".github.io/" + repoName()], ["netlify", "Netlify", nm + HOST_SUFFIX.netlify], ["vercel", "Vercel", nm + HOST_SUFFIX.vercel]].map(([h, label, addr]) => {
+    const row = document.createElement("span"); row.className = "adr" + (h === hostSel ? " on" : "");
+    const b = document.createElement("b"); b.textContent = label; row.append(b, " " + addr); return row; }));
   $("pubhost").setAttribute("aria-label", tr("pubas"));
   for (const [id, h] of [["pub","github"],["npub","netlify"],["vpub","vercel"]]) $(id).setAttribute("aria-pressed", String(h === hostSel));
 };
