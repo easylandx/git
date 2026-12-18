@@ -1814,9 +1814,25 @@ const WADIRECT = "<script>(" + (function () {
   }, true);
   window.open = function (u) { var w = typeof u === "string" && parse(u); if (!w) return oo.apply(window, arguments); open(w); return window; };
 }).toString() + ")();<\/script>";
+/* Some designs only have room for a few photos. Any uploaded photo a design did not show gets added in a gallery, so every design shows all of them. */
+function addMissingPhotos(html, live, es) {
+  if (!photos.length) return html;
+  const body = html.replace(/--i\d+:url\("[^"]*"\)/g, ""), miss = [];
+  photos.forEach((p, i) => {
+    const used = live ? new RegExp("photo" + i + "\\.jpg(?![0-9])").test(body) : body.includes(p);
+    if (!used && !new RegExp("var\\(--i" + i + "\\)").test(body)) miss.push(i);
+  });
+  if (!miss.length) return html;
+  const name = bizName(), sec = `<section class="xph"><style>.xph{max-width:1100px;margin:48px auto;padding:0 20px;color:inherit;font-family:inherit}.xph h2{margin:0 0 18px;font-family:inherit;color:inherit}.xph .xg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr));gap:14px}.xph img{display:block;width:100%;border-radius:14px}</style><h2>${es ? "Más fotos" : "More photos"}</h2><div class="xg">${miss.map(i => `<img src="${live ? "photo" + i + ".jpg" : photos[i]}" alt="${esc(name)}" loading="lazy">`).join("")}</div></section>`;
+  const end = html.lastIndexOf("</main>");
+  if (end >= 0) return html.slice(0, end) + sec + html.slice(end);
+  const b = html.lastIndexOf("</body>");
+  return b < 0 ? html + sec : html.slice(0, b) + sec + html.slice(b);
+}
 /* Every template goes through here, so all designs get the bar; only the published page, never the preview */
 function page(live) {
   let html = pageRaw(live), h = html.indexOf("</head>");
+  try { html = addMissingPhotos(html, live, $("lang").value === "es"); } catch (e) { console.error(e); }
   try { html = injectMore(html, $("lang").value === "es"); } catch (e) { console.error(e); }
   h = html.indexOf("</head>");
   if (h >= 0) { const c0 = $("color").value; html = html.slice(0, h) + lookCSS(curKey(), c0, lum(c0) > .45 ? "#111" : "#fff", curTpl(), live) + NOCROP + WADIRECT + html.slice(h); }
