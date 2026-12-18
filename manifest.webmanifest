@@ -1,37 +1,21 @@
 {
+  "id": "/git/",
   "name": "Gatit",
   "short_name": "Gatit",
   "description": "Turn your Google listing into a website and app.",
-  "id": "./",
-  "start_url": "./",
-  "scope": "./",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "/git/",
+  "scope": "/git/",
   "display": "standalone",
   "orientation": "portrait",
-  "lang": "en",
-  "categories": [
-    "business",
-    "productivity"
-  ],
   "background_color": "#FFD60A",
   "theme_color": "#FFD60A",
+  "categories": ["business", "productivity"],
   "icons": [
-    {
-      "src": "icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "icon-maskable-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ]
 }
