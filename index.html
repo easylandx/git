@@ -1788,12 +1788,38 @@ if ("serviceWorker" in navigator) addEventListener("load", function () { navigat
   if (/iPhone|iPad|iPod/.test(navigator.userAgent)) { try { if (sessionStorage.getItem("installHidden")) return; } catch (x) {} box.style.display = "flex"; box.hidden = document.getElementById("installIos").hidden = false; }
 })();
 <\/script>`;
+/* WhatsApp buttons open the chat directly: no wa.me "Continue to chat" screen. Phones jump straight into the app, computers go to WhatsApp Web. Every template goes through page(), so every build gets it. */
+const WADIRECT = "<script>(" + (function () {
+  if (window.__waDirect) return; window.__waDirect = 1;
+  var mob = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1), oo = window.open;
+  function parse(u) {
+    try {
+      var a = new URL(u, location.href), w = a.hostname === "wa.me";
+      if (!w && a.hostname !== "api.whatsapp.com") return null;
+      var ph = (w ? a.pathname : (a.searchParams.get("phone") || "")).replace(/[^0-9]/g, "");
+      return { q: (ph ? "phone=" + ph : "") + (a.searchParams.get("text") ? (ph ? "&" : "") + "text=" + encodeURIComponent(a.searchParams.get("text")) : ""), orig: a.href };
+    } catch (e) { return null; }
+  }
+  function open(w) {
+    if (!mob) { oo.call(window, "https://web.whatsapp.com/send?" + w.q, "_blank", "noopener"); return; }
+    var left = false, mark = function () { left = true; };
+    document.addEventListener("visibilitychange", mark); addEventListener("pagehide", mark); addEventListener("blur", mark);
+    setTimeout(function () { document.removeEventListener("visibilitychange", mark); removeEventListener("pagehide", mark); removeEventListener("blur", mark); if (!left && !document.hidden) location.href = w.orig; }, 2500);
+    location.href = "whatsapp://send?" + w.q;
+  }
+  document.addEventListener("click", function (e) {
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button > 0) return;
+    var a = e.target.closest && e.target.closest("a[href]"), w = a && parse(a.getAttribute("href"));
+    if (!w) return; e.preventDefault(); open(w);
+  }, true);
+  window.open = function (u) { var w = typeof u === "string" && parse(u); if (!w) return oo.apply(window, arguments); open(w); return window; };
+}).toString() + ")();<\/script>";
 /* Every template goes through here, so all designs get the bar; only the published page, never the preview */
 function page(live) {
   let html = pageRaw(live), h = html.indexOf("</head>");
   try { html = injectMore(html, $("lang").value === "es"); } catch (e) { console.error(e); }
   h = html.indexOf("</head>");
-  if (h >= 0) { const c0 = $("color").value; html = html.slice(0, h) + lookCSS(curKey(), c0, lum(c0) > .45 ? "#111" : "#fff", curTpl(), live) + NOCROP + html.slice(h); }
+  if (h >= 0) { const c0 = $("color").value; html = html.slice(0, h) + lookCSS(curKey(), c0, lum(c0) > .45 ? "#111" : "#fff", curTpl(), live) + NOCROP + WADIRECT + html.slice(h); }
   if (!live) return html;
   if (!$("pwa").checked) return html.replace(/<link rel="manifest"[^>]*>/g, "").replace(/if\("serviceWorker" in navigator\)navigator\.serviceWorker\.register\("sw\.js"\);?/g, "");
   /* some designs have no manifest link of their own: without it the browser never offers the install */
