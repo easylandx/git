@@ -166,7 +166,7 @@ body.up #genfields,body.up #pwafields,body.up #stylefields{display:none}
 <label for="logoBtn" data-ui="logoLabel">Logo for the app icon (optional)</label>
 <div id="logoRow" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px;margin:-8px;border-radius:14px"><button type="button" id="logoBtn" class="alt" data-ui="logoBtn" style="width:auto;padding:9px 16px">Upload logo</button><img id="logoThumb" alt="" hidden width="44" height="44" style="border-radius:10px;border:1px solid #cbd3e0;object-fit:contain;background:#fff"><button type="button" id="logoX" class="alt" data-ui="remove" hidden style="width:auto;padding:9px 16px">Remove</button></div>
 <input type="file" id="logoFile" accept="image/*" hidden>
-<small data-ui="logoNote" style="display:block;margin:4px 0 0;color:#566074;font-size:.82rem;line-height:1.4">Used as the home-screen icon of your installable app. Without a logo, Gatit uses your first photo, or the first letter of your name on your accent colour.</small>
+<small data-ui="logoNote" style="display:block;margin:4px 0 0;color:#566074;font-size:.82rem;line-height:1.4">Used as the home-screen icon of your installable app, exactly as it is: no frame or colour around it. Without a logo, Gatit uses your first photo, or the first letter of your name on your accent colour.</small>
 </div>
 <p id="pubmsg" role="status"></p>
 <div class="pubrow" id="pubhost" role="group"><button id="pub" type="button" data-ui="pub">Publish to my GitHub</button><button id="npub" type="button" data-ui="npub">Publish to my Netlify</button><button id="vpub" type="button" data-ui="vpub">Publish to my Vercel</button></div>
@@ -2467,13 +2467,13 @@ function randomQuery() {
   return TYPES[k].label[es ? 0 : 1] + ", " + cities[Math.floor(Math.random() * cities.length)];
 }
 
-/* optional own logo for the app icon (256px PNG data URL) */
+/* optional own logo for the app icon (512px PNG data URL) */
 let logo = "";
 async function toPng(blob) {
-  const img = await createImageBitmap(blob), k = 256 / Math.max(img.width, img.height);
+  const img = await createImageBitmap(blob), k = 512 / Math.max(img.width, img.height);
   const w = Math.max(1, Math.round(img.width * k)), h = Math.max(1, Math.round(img.height * k));
-  const cv = document.createElement("canvas"); cv.width = cv.height = 256;
-  cv.getContext("2d").drawImage(img, (256 - w) / 2, (256 - h) / 2, w, h);
+  const cv = document.createElement("canvas"); cv.width = cv.height = 512;
+  cv.getContext("2d").drawImage(img, (512 - w) / 2, (512 - h) / 2, w, h);
   return cv.toDataURL("image/png");
 }
 function setLogo(data) { logo = data || ""; $("logoThumb").hidden = $("logoX").hidden = !logo; if (logo) $("logoThumb").src = logo; else $("logoThumb").removeAttribute("src"); }
@@ -2484,7 +2484,35 @@ $("logoX").onclick = () => setLogo("");
 const hex2rgb = h => [1,3,5].map(i => parseInt(h.slice(i,i+2),16));
 const mixHex = (h, to, k) => "#" + hex2rgb(h).map((v,i) => Math.round(v + (to[i]-v)*k).toString(16).padStart(2,"0")).join("");
 /* kind: "any" = rounded icon, "maskable" = full-bleed with a wide safe margin, "apple" = full-bleed (iOS rounds it itself) */
+/* App icon from the user's own logo: ONLY the logo, no white tile, no accent-colour frame.
+   any      = logo fills the whole icon, rounded corners, transparent outside the corners
+   apple    = logo full-bleed, square (iOS rounds it itself)
+   maskable = logo's own edge colour extended to the borders so round/squircle masks never cut the logo */
+async function logoIcon(S, kind) {
+  try {
+    const img = await createImageBitmap(await (await fetch(logo)).blob());
+    const cv = document.createElement("canvas"); cv.width = cv.height = S;
+    const x = cv.getContext("2d");
+    const sm = document.createElement("canvas"); sm.width = sm.height = 1;
+    const sc = sm.getContext("2d", {willReadFrequently: true});
+    sc.drawImage(img, 0, 0, 3, 3, 0, 0, 1, 1); /* colour of the logo's top-left corner */
+    const [r, g, b, al] = sc.getImageData(0, 0, 1, 1).data;
+    const edge = al > 200 ? `rgb(${r},${g},${b})` : "#fff"; /* transparent logo -> white (iOS would paint it black) */
+    if (kind === "any") {
+      const R = S * .22;
+      x.beginPath(); x.moveTo(R, 0); x.arcTo(S, 0, S, S, R); x.arcTo(S, S, 0, S, R); x.arcTo(0, S, 0, 0, R); x.arcTo(0, 0, S, 0, R); x.closePath(); x.clip();
+      x.drawImage(img, 0, 0, S, S);
+    } else if (kind === "apple") {
+      x.fillStyle = edge; x.fillRect(0, 0, S, S); x.drawImage(img, 0, 0, S, S);
+    } else {
+      const T = S * .74, o = (S - T) / 2;
+      x.fillStyle = edge; x.fillRect(0, 0, S, S); x.drawImage(img, o, o, T, T);
+    }
+    return cv.toDataURL("image/png").split(",")[1];
+  } catch { return null; }
+}
 async function icon(size, kind = "any") {
+  if (logo) { const own = await logoIcon(size, kind); if (own) return own; }
   const S = size, a = $("color").value, fg = lum(a) > .45 ? "#111" : "#fff";
   const cv = document.createElement("canvas"); cv.width = cv.height = S;
   const x = cv.getContext("2d");
@@ -2500,13 +2528,6 @@ async function icon(size, kind = "any") {
   x.fillStyle = glow; x.fillRect(0, 0, S, S);
   x.restore();
   let drawn = false;
-  if (logo) try { // own logo on a white tile, inside the safe area of round masks
-    const img = await createImageBitmap(await (await fetch(logo)).blob());
-    const T = S * (safe ? .5 : .62), o = (S - T) / 2;
-    x.save(); x.shadowColor = "rgba(0,0,0,.22)"; x.shadowBlur = S * .04; x.shadowOffsetY = S * .015;
-    rr(o, o, T, T, T * .22); x.fillStyle = "rgba(255,255,255,.97)"; x.fill(); x.restore();
-    const pad = T * .12; x.drawImage(img, o + pad, o + pad, T - pad * 2, T - pad * 2); drawn = true;
-  } catch {}
   if (!drawn && photos[0]) try { // the first photo (the Instagram profile picture after an import), centred and cropped square
     const img = await createImageBitmap(await (await fetch(photos[0])).blob());
     const k = Math.max(S/img.width, S/img.height), w = img.width*k, h = img.height*k;
@@ -2982,7 +3003,7 @@ es:`<svg viewBox="0 0 750 500" preserveAspectRatio="xMidYMid slice" aria-hidden=
 en:`<svg viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="60" height="30" fill="#012169"/><path d="M0 0L60 30M60 0L0 30" stroke="#fff" stroke-width="6"/><path d="M0 0L60 30M60 0L0 30" stroke="#c8102e" stroke-width="3"/><path d="M30 0V30M0 15H60" stroke="#fff" stroke-width="10"/><path d="M30 0V30M0 15H60" stroke="#c8102e" stroke-width="6"/></svg>`};
 const UI = {
 en:{uzTitle:"Already have a website? Drop it here",uzSub:"One HTML file, a folder, a ZIP or a full PWA. You get a live preview and can publish it to GitHub, Netlify or Vercel.",uzFiles:"Choose files or ZIP",uzFolder:"Choose a folder",uzRemove:"Remove and use the generator",uzPage:"Page to preview",uzReading:"Reading your files…",uzErr:"Could not read those files.",uzMany:"Too many files (limit 1,500).",uzBig:"Too large (limit 90 MB).",uzNoIndex:"No index.html found. Put an index.html at the top level, or upload a single HTML file.",uzDone:"Site loaded. Check the preview, then publish.",uzCount:(n,z)=>`${n} files · ${z}`,uzManifest:"Manifest",uzSw:"Service worker",uzRenamed:f=>`Your only page, ${f}, was renamed to index.html so the site opens.`,uzPwaHalf:"To be installable as an app (PWA) a site needs both a manifest and a service worker.",uzRoot:n=>`${n} link(s) start with "/". They work on Netlify, Vercel or a username.github.io repository, but break on a GitHub project address (username.github.io/name). Use relative links such as css/style.css.`,uzSandbox:"The preview runs in a protected frame: storage, logins and files loaded by scripts (fetch) may differ until the site is published.",
-pwa:"Installable app (PWA)",pwaNote:"Visitors can add your page to their home screen and open it offline.",logoLabel:"Logo for the app icon (optional)",logoBtn:"Upload logo",remove:"Remove",logoNote:"Used as the home-screen icon of your installable app. Without a logo, Gatit uses your first photo, or the first letter of your name on your accent colour.",credit:'© 2026 · Made by <a href="https://easylandx.github.io" target="_blank" rel="noopener">easylandx</a>',goproT:"See what Gatit Pro unlocks",activeT:"Your Pro features are unlocked on this device",upTitle:"⭐ Gatit Pro",upClose:"Close",upIntro:"Pro unlocks:",
+pwa:"Installable app (PWA)",pwaNote:"Visitors can add your page to their home screen and open it offline.",logoLabel:"Logo for the app icon (optional)",logoBtn:"Upload logo",remove:"Remove",logoNote:"Used as the home-screen icon of your installable app, exactly as it is: no frame or colour around it. Without a logo, Gatit uses your first photo, or the first letter of your name on your accent colour.",credit:'© 2026 · Made by <a href="https://easylandx.github.io" target="_blank" rel="noopener">easylandx</a>',goproT:"See what Gatit Pro unlocks",activeT:"Your Pro features are unlocked on this device",upTitle:"⭐ Gatit Pro",upClose:"Close",upIntro:"Pro unlocks:",
 upList:"<li><b>All 7 looks</b> (Original, Classic and Soft are free) <b>and the fine-tuning controls</b>: colours, typeface, background, gallery and spacing.</li><li><b>Up to 8 photos</b> (3 are free).</li><li><b>Fill from Google</b>: import name, hours, phone, reviews and photos in one tap.</li>",
 upBuy:"Get Gatit Pro",upHave:"Already have an unlock code?",upGo:"Activate",upPh:"CODE",upNote:"Your unlock is saved in this browser only, so on another browser or device enter your code again.",
 f_tpl:"The Bold, Elegant, Dark and Gallery looks and most fine-tuning controls (colours, typeface, background, gallery, spacing) are Pro features.",f_photos:"Using more than 3 photos is a Pro feature.",f_fill:"Fill from Google is a Pro feature.",
@@ -2995,7 +3016,7 @@ done:n=>`Done, ${n} photos added. Check every field before publishing.`,fillfail
 phn:`<ol><li>Press <b>Publish to my Netlify</b> or <b>Publish to my Vercel</b>. You do not need a token: you sign in on the host and allow access.</li><li><b>Netlify:</b> log in (free) and allow access. Gatit creates the site in your account at <b>page-address.netlify.app</b>. New accounts may keep it private: use the link shown after publishing to make it public.</li><li><b>Vercel:</b> sign up or log in, allow access to <b>all projects</b>, and you come back here to publish at <b>page-address.vercel.app</b>. Vercel's free Hobby plan is for non-commercial use only, so a business site needs a paid plan.</li><li>To update the site, change the fields and publish again from the same browser and the same <b>Page address</b>.</li></ol>`,
 perr:"Publishing failed. Please try again."},
 es:{uzTitle:"¿Ya tienes una web? Suéltala aquí",uzSub:"Un archivo HTML, una carpeta, un ZIP o una PWA completa. Verás la vista previa y podrás publicarla en GitHub, Netlify o Vercel.",uzFiles:"Elegir archivos o ZIP",uzFolder:"Elegir una carpeta",uzRemove:"Quitar y volver al generador",uzPage:"Página a previsualizar",uzReading:"Leyendo tus archivos…",uzErr:"No se pudieron leer esos archivos.",uzMany:"Demasiados archivos (máximo 1.500).",uzBig:"Demasiado grande (máximo 90 MB).",uzNoIndex:"No se encontró index.html. Pon un index.html en la raíz o sube un único archivo HTML.",uzDone:"Web cargada. Revisa la vista previa y publica.",uzCount:(n,z)=>`${n} archivos · ${z}`,uzManifest:"Manifest",uzSw:"Service worker",uzRenamed:f=>`Tu única página, ${f}, se renombró a index.html para que la web abra.`,uzPwaHalf:"Para instalarse como app (PWA) una web necesita manifest y service worker.",uzRoot:n=>`${n} enlace(s) empiezan por "/". Funcionan en Netlify, Vercel o un repositorio usuario.github.io, pero fallan en una dirección de proyecto de GitHub (usuario.github.io/nombre). Usa enlaces relativos como css/style.css.`,uzSandbox:"La vista previa se ejecuta en un marco protegido: almacenamiento, accesos y archivos cargados por scripts (fetch) pueden variar hasta publicar.",
-pwa:"App instalable (PWA)",pwaNote:"Tus visitantes pueden añadir la web a su pantalla de inicio y abrirla sin conexión.",logoLabel:"Logo para el icono de la app (opcional)",logoBtn:"Subir logo",remove:"Quitar",logoNote:"Se usa como icono en la pantalla de inicio. Sin logo, Gatit usa tu primera foto o la inicial de tu nombre sobre tu color de acento.",credit:'© 2026 · Creado por <a href="https://easylandx.github.io" target="_blank" rel="noopener">easylandx</a>',goproT:"Mira qué desbloquea Gatit Pro",activeT:"Tus funciones Pro están desbloqueadas en este dispositivo",upTitle:"⭐ Gatit Pro",upClose:"Cerrar",upIntro:"Pro desbloquea:",
+pwa:"App instalable (PWA)",pwaNote:"Tus visitantes pueden añadir la web a su pantalla de inicio y abrirla sin conexión.",logoLabel:"Logo para el icono de la app (opcional)",logoBtn:"Subir logo",remove:"Quitar",logoNote:"Se usa tal cual como icono en la pantalla de inicio: sin marco ni color alrededor. Sin logo, Gatit usa tu primera foto o la inicial de tu nombre sobre tu color de acento.",credit:'© 2026 · Creado por <a href="https://easylandx.github.io" target="_blank" rel="noopener">easylandx</a>',goproT:"Mira qué desbloquea Gatit Pro",activeT:"Tus funciones Pro están desbloqueadas en este dispositivo",upTitle:"⭐ Gatit Pro",upClose:"Cerrar",upIntro:"Pro desbloquea:",
 upList:"<li><b>Los 7 estilos</b> (Original, Clásica y Suave son gratis) <b>y los ajustes</b>: colores, tipografía, fondo, galería y espaciado.</li><li><b>Hasta 8 fotos</b> (3 son gratis).</li><li><b>Rellenar desde Google</b>: importa nombre, horario, teléfono, opiniones y fotos con un toque.</li>",
 upBuy:"Conseguir Gatit Pro",upHave:"¿Ya tienes un código de desbloqueo?",upGo:"Activar",upPh:"CÓDIGO",upNote:"Tu desbloqueo se guarda solo en este navegador, así que en otro navegador o dispositivo vuelve a escribir tu código.",
 f_tpl:"Los estilos Atrevida, Elegante, Oscura y Galería y casi todos los ajustes (colores, tipografía, fondo, galería, espaciado) son funciones Pro.",f_photos:"Usar más de 3 fotos es una función Pro.",f_fill:"Rellenar desde Google es una función Pro.",
