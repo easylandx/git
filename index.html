@@ -87,6 +87,7 @@ main>section:nth-of-type(2)>#refresh{margin-top:0}
 .pill{width:auto;height:42px;margin:0;padding:0 16px;border-radius:99px;display:inline-flex;align-items:center;font-weight:800;font-size:.9rem;white-space:nowrap}
 [hidden].pill{display:none!important}
 span.pill{background:#e8f7ee;color:#1d6b3c;border:2px solid #1d6b3c}
+#moreDrop{margin:14px 0 0;padding:4px 12px 12px;border:2px dashed #9db8e8;border-radius:16px;background:#f8fbff}#moreDrop.dragover{outline:3px dashed #1a73e8;outline-offset:2px;background:#e8f0fe}#moreDrop input[type=file]{border-style:solid;margin-top:8px}#moreState small{display:block;margin-top:6px}#moreState .mf{display:inline-flex;gap:6px;align-items:center;margin:4px 6px 0 0;padding:3px 10px;border-radius:99px;background:#e3ecfb;font-size:.82rem}
 #photoDrop{margin:14px 0 0;padding:4px 12px 12px;border:2px dashed #9db8e8;border-radius:16px;background:#f8fbff}#photoDrop.dragover{outline:3px dashed #1a73e8;outline-offset:2px;background:#e8f0fe}#photoDrop input[type=file]{border-style:solid;border-width:1px}.phint{display:block;margin:6px 0 0;color:#566074;font-size:.82rem}#photoState .pm{display:block;margin:8px 0 0;font-weight:600;color:#c5221f}#photoState .pm.ok{color:#566074;font-weight:400}.pth{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.pth span{position:relative;width:64px;height:64px}.pth img{width:100%;height:100%;object-fit:cover;border-radius:10px;border:1px solid #0002}.pth span:first-child img{outline:3px solid #1a73e8}.pth button{position:absolute;top:-6px;right:-6px;width:22px;height:22px;margin:0;padding:0;border-radius:50%;font-size:14px;line-height:1;background:#211a1d;color:#fff;text-shadow:none}
 #lkfine{margin-top:14px}#lkbox{padding-top:4px}.lkc{display:flex;gap:8px;align-items:center}.lkc input{flex:1}.lkc .lkr{width:auto;margin:0;padding:8px 14px}#lknote{display:block;margin-top:10px;color:#566074;font-size:.82rem;line-height:1.4}
 body.free label.lkpro::after{content:"PRO";margin-left:8px;padding:1px 6px;border-radius:99px;background:#fbbc04;color:#3b2d00;font:800 9px/1.5 system-ui,sans-serif;letter-spacing:.05em;vertical-align:middle}
@@ -142,6 +143,7 @@ body.up #genfields,body.up #pwafields,body.up #stylefields{display:none}
 <label for="wa" data-ui="wa">WhatsApp number with country code</label><input id="wa" type="tel" placeholder="+34 600 000 000">
 <label for="addr" data-ui="addr">Address (optional)</label><input id="addr">
 <label for="maps" data-ui="maps">Google Maps link (optional)</label><input id="maps" inputmode="url">
+<div id="moreDrop"><label for="more" data-ui="more">More information (optional)</label><textarea id="more" rows="4" data-ph="morePh" placeholder="Paste anything here: your story, prices, offers, FAQs, notes…"></textarea><input id="moreFile" type="file" multiple accept=".txt,.md,.csv,.json,.html,.htm,.rtf,.docx,.pdf,.xml,text/*,application/pdf,image/*"><small data-ui="moreHint" class="phint">Or drop any file here (TXT, PDF, Word, CSV, HTML…) or tap to choose it. The design uses all of it.</small><div id="moreState" role="status"></div></div>
 <label for="web" data-ui="web">Your website (optional)</label><input id="web" inputmode="url" placeholder="https://…">
 <button id="readweb" type="button" class="alt" data-ui="readweb">Read my website</button>
 <label for="ig" data-ui="ig">Instagram (optional)</label><input id="ig" placeholder="@cafecentral">
@@ -1789,6 +1791,8 @@ if ("serviceWorker" in navigator) addEventListener("load", function () { navigat
 /* Every template goes through here, so all designs get the bar; only the published page, never the preview */
 function page(live) {
   let html = pageRaw(live), h = html.indexOf("</head>");
+  try { html = injectMore(html, $("lang").value === "es"); } catch (e) { console.error(e); }
+  h = html.indexOf("</head>");
   if (h >= 0) { const c0 = $("color").value; html = html.slice(0, h) + lookCSS(curKey(), c0, lum(c0) > .45 ? "#111" : "#fff", curTpl(), live) + NOCROP + html.slice(h); }
   if (!live) return html;
   if (!$("pwa").checked) return html.replace(/<link rel="manifest"[^>]*>/g, "").replace(/if\("serviceWorker" in navigator\)navigator\.serviceWorker\.register\("sw\.js"\);?/g, "");
@@ -1920,6 +1924,104 @@ dropZone($("photoDrop"), addPhotos, true);
 dropZone($("logoRow"), l => { const f = [...l].find(f => /^image\//.test(f.type)); if (f) addLogoFile(f); });
 /* a file dropped outside a zone must not navigate the page away */
 ["dragover", "drop"].forEach(t => window.addEventListener(t, e => { if (e.dataTransfer && [...e.dataTransfer.types].includes("Files")) e.preventDefault(); }));
+
+
+/* ---- More information: pasted text or dropped files feed the design ---- */
+const MORE_MAX = 20000;
+const stripTags = h => { const d = new DOMParser().parseFromString(h, "text/html"); d.querySelectorAll("script,style,noscript").forEach(n => n.remove()); return (d.body ? d.body.innerText || d.body.textContent : "").replace(/\n{3,}/g, "\n\n"); };
+const loadScript = src => new Promise((ok, no) => { const e = document.createElement("script"); e.src = src; e.onload = ok; e.onerror = () => no(new Error("load")); document.head.appendChild(e); });
+async function readPdf(file) {
+  if (!window.pdfjsLib) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js");
+  pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob(['importScripts("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js")'], {type: "text/javascript"}));
+  const pdf = await pdfjsLib.getDocument({data: await file.arrayBuffer()}).promise, out = [];
+  for (let i = 1; i <= Math.min(pdf.numPages, 30); i++) { const t = await (await pdf.getPage(i)).getTextContent(); out.push(t.items.map(x => x.str + (x.hasEOL ? "\n" : "")).join(" ")); }
+  return out.join("\n\n");
+}
+async function readDocx(file) {
+  const z = await JSZip.loadAsync(await file.arrayBuffer()), x = z.file("word/document.xml"); if (!x) throw new Error("docx");
+  return (await x.async("string")).replace(/<\/w:p>/g, "\n").replace(/<w:tab\/>/g, " ").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'");
+}
+async function fileText(f) {
+  const n = (f.name || "").toLowerCase();
+  if (/\.pdf$/.test(n) || f.type === "application/pdf") return readPdf(f);
+  if (/\.docx$/.test(n)) return readDocx(f);
+  const t = await f.text();
+  if (/\.html?$/.test(n)) return stripTags(t);
+  if (/\.rtf$/.test(n)) return t.replace(/\\par[d]?/g, "\n").replace(/\\'[0-9a-f]{2}/gi, "").replace(/\{\\[^{}]*\}|\\[a-z]+-?\d* ?|[{}]/gi, "");
+  if (/\.(xml)$/.test(n)) return t.replace(/<[^>]+>/g, " ");
+  if (/\x00/.test(t.slice(0, 2000))) throw new Error("bin");
+  return t;
+}
+async function addMore(list) {
+  const box = $("moreState"), files = [...list]; if (!files.length) return;
+  const imgs = files.filter(isImgFile), docs = files.filter(f => !isImgFile(f)), names = [];
+  box.innerHTML = `<small class="pm ok">${esc(tr("moreRead"))}</small>`;
+  let add = [], bad = 0;
+  for (const f of docs) { try { const t = (await fileText(f)).replace(/\r/g, "").replace(/[ \t]+\n/g, "\n").trim(); if (t) { add.push(t); names.push(f.name); } else bad++; } catch (e) { bad++; } }
+  if (add.length) { const cur = $("more").value.trim(); $("more").value = (cur ? cur + "\n\n" : "") + add.join("\n\n"); }
+  if ($("more").value.length > MORE_MAX) $("more").value = $("more").value.slice(0, MORE_MAX);
+  if (imgs.length) await addPhotos(imgs);
+  box.innerHTML = (names.length ? `<small class="pm ok">${esc(tr("moreDone", names.length))}</small>` + names.map(n => `<span class="mf">📄 ${esc(n)}</span>`).join("") : "") + (imgs.length ? `<small class="pm ok">${esc(tr("moreImg"))}</small>` : "") + (bad ? `<small class="pm">${esc(tr("moreBad"))}</small>` : "");
+  useMore(); preview();
+}
+$("moreFile").onchange = e => { const l = [...e.target.files]; e.target.value = ""; addMore(l); };
+dropZone($("moreDrop"), addMore);
+const DAYS = /\b(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo|lun|mar|mi[eé]|jue|vie|s[aá]b|dom|mon|tue|wed|thu|fri|sat|sun|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i;
+function moreLines() { return $("more").value.split("\n").map(x => x.replace(/\s+/g, " ").trim()).filter(Boolean); }
+function useMore() { /* fill the empty fields from the extra information; what you typed yourself is never overwritten */
+  const t = $("more").value; if (!t.trim()) return;
+  const set = (id, v) => { if (v && !$(id).value.trim()) $(id).value = v; }, lines = moreLines();
+  const urls = t.match(/https?:\/\/[^\s)>\]"']+|(?:www\.)[^\s)>\]"']+\.[a-z]{2,}[^\s)>\]"']*/gi) || [];
+  const ig = t.match(/instagram\.com\/([\w.]{2,30})/i) || t.match(/(?:^|[\s(])@([\w.]{3,30})(?![\w.]*@|\.[a-z]{2,}\b)/m);
+  if (ig) set("ig", "@" + ig[1].replace(/\.$/, ""));
+  const fb = t.match(/(?:facebook\.com|fb\.com)\/[\w.\-\/]+/i); if (fb) set("fb", fb[0]);
+  set("maps", urls.find(u => /google\.[a-z.]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps|g\.page/i.test(u)));
+  set("web", urls.find(u => !/instagram\.|facebook\.|fb\.com|google\.|goo\.gl|g\.page|wa\.me|whatsapp/i.test(u)));
+  const wl = lines.find(l => /whatsapp|wa\.me/i.test(l)), wn = wl && (wl.match(/wa\.me\/(\d{8,15})/) || wl.match(/\+?\d[\d\s().-]{7,}\d/));
+  if (wn) set("wa", (wn[1] ? "+" + wn[1] : wn[0].trim()));
+  const ph = lines.filter(l => !/whatsapp|wa\.me/i.test(l)).map(l => l.match(/(?:\+\d{1,3}[\s.-]?)?(?:\(?\d{2,4}\)?[\s.-]?){2,4}\d{2,4}/)).find(m => m && m[0].replace(/\D/g, "").length >= 9 && m[0].replace(/\D/g, "").length <= 14);
+  if (ph) set("tel", ph[0].trim());
+  const paras = t.split(/\n\s*\n/).map(x => x.replace(/\s+/g, " ").trim()).filter(x => x.length >= 60 && !/^https?:/.test(x));
+  if (paras[0] && $("bio").value.trim().length < 40) $("bio").value = paras[0].length > 280 ? paras[0].slice(0, 279).replace(/\s+\S*$/, "") + "…" : paras[0];
+  set("services", lines.filter(l => /\d\s?(€|eur|\$|usd|£)|(€|\$|£)\s?\d/i.test(l) && l.length < 90).slice(0, 12).join("\n"));
+  set("hours", lines.filter(l => DAYS.test(l) && /\d/.test(l) && l.length < 80).slice(0, 8).join("\n"));
+  autoType([], ($("name").value + " " + t).slice(0, 4000));
+}
+$("more").addEventListener("change", () => { useMore(); preview(); });
+function moreHtml(es) { /* the rest of the information, as a section of the page (lines already used above are not repeated) */
+  const used = new Set([...$("services").value.split("\n"), ...$("hours").value.split("\n")].map(x => x.replace(/\s+/g, " ").trim()).filter(Boolean));
+  const bio = $("bio").value.replace(/\s+/g, " ").trim().replace(/…$/, "");
+  const blocks = $("more").value.replace(/\r/g, "").slice(0, MORE_MAX).split(/\n\s*\n/).map(b => b.split("\n").map(x => x.replace(/\s+/g, " ").trim()).filter(x => x && !used.has(x)));
+  let out = "", ul = [];
+  const flush = () => { if (ul.length) { out += `<ul class="mi-l">${ul.join("")}</ul>`; ul = []; } };
+  for (const b of blocks) {
+    if (!b.length) continue;
+    const joined = b.join(" ");
+    if (bio && joined.startsWith(bio.slice(0, 60)) && b.length === 1) continue;
+    for (const l of b) {
+      const m = l.match(/^[-•*·–]\s+(.*)/);
+      if (m) { ul.push(`<li>${esc(m[1])}</li>`); continue; }
+      flush();
+      const kv = l.match(/^([^:.!?]{2,32}):\s+(.{2,})$/);
+      if (kv) out += `<p class="mi-p"><b>${esc(kv[1])}:</b> ${esc(kv[2])}</p>`;
+      else if (l.length < 60 && !/[.!?,;:]$/.test(l) && b.length > 1 && l === b[0]) out += `<h3 class="mi-h">${esc(l)}</h3>`;
+      else out += `<p class="mi-p">${esc(l)}</p>`;
+    }
+    flush();
+  }
+  if (!out.trim()) return "";
+  return `<section id="mas-info" class="mi"><style>.mi{max-width:760px;margin:40px auto;padding:24px 22px;border-radius:20px;background:rgba(128,128,128,.10);color:inherit;font-family:inherit;line-height:1.65;text-align:left}.mi h2{margin:0 0 12px;font-size:1.5em;color:inherit}.mi .mi-h{margin:18px 0 6px;font-size:1.1em;color:inherit}.mi .mi-p{margin:0 0 10px;color:inherit}.mi .mi-l{margin:0 0 12px;padding-left:20px;list-style:disc}.mi .mi-l li{padding:2px 0;background:none}.mi a{color:inherit}</style><h2>${es ? "Más información" : "More information"}</h2>${out}</section>`;
+}
+function injectMore(html, es) {
+  if (!$("more").value.trim()) return html;
+  const sec = moreHtml(es); if (!sec) return html;
+  const end = html.lastIndexOf("</main>");
+  if (end < 0) { const b = html.lastIndexOf("</body>"); return b < 0 ? html + sec : html.slice(0, b) + sec + html.slice(b); }
+  let at = end;
+  if (/<main id="book">/.test(html)) { const k = html.lastIndexOf("</div></section>", end); if (k >= 0) at = k; }
+  else { const mw = html.lastIndexOf('<small><a href="https://easylandx.github.io/git/', end); if (mw >= 0 && end - mw < 400) at = mw; }
+  return html.slice(0, at) + sec + html.slice(at);
+}
 
 /* ---- Upload your own website: one HTML file, a folder, a ZIP or a full PWA -> live preview -> publish ---- */
 const UP_MAX_FILES = 1500, UP_MAX_TOTAL = 90 * 1024 * 1024, UP_INLINE_MAX = 1.5 * 1024 * 1024;
@@ -2497,7 +2599,7 @@ const GU = {nState:"gu_nstate", nToken:"gu_ntoken", vState:"gu_vstate", vToken:"
 const hostedAt = () => location.origin + location.pathname.replace(/index\.html$/, "");
 const onNetlifyUrl = () => hostedAt().replace(/\/$/, "") === NL_REDIRECT;
 const onVercelUrl = () => hostedAt().replace(/\/?$/, "/") === VC_REDIRECT;
-const GU_FIELDS = ["name","bio","services","hours","gsrc","tel","wa","addr","maps","rating","reviews","color","lang","address","tpl","btype","web","ig","fb","lookx"];
+const GU_FIELDS = ["name","bio","services","hours","gsrc","tel","wa","addr","maps","rating","reviews","color","lang","address","tpl","btype","web","ig","fb","lookx","more"];
 const saveDraft = () => store("sessionStorage", GU.draft, JSON.stringify({v: GU_FIELDS.map(f => $(f).value), photos, pwa: $("pwa").checked, logo})); /* null when the browser refuses (too big) */
 function restoreDraft() {
   try {
@@ -2699,7 +2801,7 @@ upBad:"That code is not valid. Check it and try again.",upSave:"Could not save t
 tag:"Turn your Google listing into a website and app, on GitHub, Netlify or Vercel",gsearch:"Find my business on Google Maps",web:"Your website (optional)",readweb:"Read my website",refresh:"Update preview",mobile:"📱 Mobile",desktop:"🖥️ Desktop",refreshed:"Preview updated",badlink:"This link or handle is not valid, so it is not shown in the preview.",prevfail:"The preview could not be updated. Check the last field you changed.",ig:"Instagram (optional)",fb:"Facebook (optional)",pickone:"Which one is your business?",noneOf:"None of these",webdone:"Website read. Check the fields.",webfail:"Could not read that website.",webnone:"Type your website address first.",gsrc:"Google Maps link, or business name and city",hours:"Opening hours, one per line",tel:"Phone",maps:"Google Maps link (optional)",rating:"Rating (optional)",reviews:"Reviews to show, one per line (Name: text)",fill:"Fill from Google",fillnote:"Paste the link from Google Maps (Share) or type the name and city. Import only your own business.",name:"Business name",bio:"Description",services:"Services, one per line",svcph:"Menu del día - 14 €",wa:"WhatsApp number with country code",addr:"Address (optional)",files:"Photos (3 free, up to 8 with Pro; the first is the cover)",lang:"Language (app and website)",address:"Page address = GitHub repository name (optional)",pub:"Publish to my GitHub",addrhint:"Leave blank to use your business name. After clicking Publish, the first GitHub Pages build usually takes ~30–60 seconds.",replace:n=>`Your GitHub account already has a repository called "${n}". Replace its website files?`,zip:"Download ZIP",phs:"Publishing help",
 php:`<ol><li>Create a free account at <a href="https://github.com/signup" target="_blank" rel="noopener">github.com/signup</a> (skip this if you already have one).</li><li>Open <a href="https://github.com/settings/tokens?type=beta" target="_blank" rel="noopener">github.com/settings/tokens?type=beta</a> and press <b>Generate new token</b>. Set an expiry, choose <b>All repositories</b>, and give <b>Read and write</b> access to <b>Administration</b>, <b>Contents</b> and <b>Pages</b> (leave <b>Metadata</b> on Read-only). Copy the token.</li><li>Type your username and paste the token above, then press <b>Publish to my GitHub</b>. Gatit creates the public repository in your account, sets up its branch, uploads the files and turns on GitHub Pages. You do not need to create a repository or a branch yourself.</li><li>Your site will be at <b>your-username.github.io/page-address/</b>. The first build usually takes 30–60 seconds.</li></ol><p>No account or token? Press <b>Download ZIP</b> instead.</p>`,
 btype:"Business type",btAuto:"Automatic (generic if not detected)",tplLabel:"Look",lkFine:"Fine-tune the look",lkBg:"Background colour",lkInk:"Text colour",lkCard:"Card colour",lkAuto:"Auto",lkFont:"Typeface",lkBgs:"Page background",lkShape:"Shapes",lkBtn:"Buttons",lkGal:"Gallery",lkSp:"Spacing",lkNote:"Pick a look first, then adjust anything. Choosing another look resets these changes.",color:"Colour",preview:"Preview",switchTo:"Cambiar a español",
-badphoto:"One photo could not be read. Try JPG or PNG.",photoHint:"Drag your images here or tap to choose them.",photoBad:"No image found. Use JPG, PNG or WebP files.",photoRm:"Remove photo",noworker:"Google import is not set up yet: add the Worker address.",nouser:"Paste a Google Maps link or type the business name and city first.",reading:"Reading Google…",
+badphoto:"One photo could not be read. Try JPG or PNG.",more:"More information (optional)",morePh:"Paste anything here: your story, prices, offers, FAQs, notes…",moreHint:"Or drop any file here (TXT, PDF, Word, CSV, HTML…) or tap to choose it. The design uses all of it.",moreRead:"Reading files…",moreDone:n=>`${n} file(s) added to your information.`,moreBad:"This file could not be read. Try TXT, PDF, Word or CSV.",moreTitle:"More information",moreImg:"Images were added to your photos.",photoHint:"Drag your images here or tap to choose them.",photoBad:"No image found. Use JPG, PNG or WebP files.",photoRm:"Remove photo",noworker:"Google import is not set up yet: add the Worker address.",nouser:"Paste a Google Maps link or type the business name and city first.",reading:"Reading Google…",
 done:n=>`Done, ${n} photos added. Check every field before publishing.`,fillfail:"Could not find that business. Try the name and city, or find it on Google Maps and paste the link.",zipdone:"ZIP downloaded. Unzip it and upload the files to GitHub or to any web host",ghuser:"Your GitHub username",userhint:"Just your GitHub handle (for example, octocat), not a full GitHub URL or email address.",ghtoken:"GitHub fine-grained token",tokhint:`Create it at <a href="https://github.com/settings/tokens?type=beta" target="_blank" rel="noopener">github.com/settings/tokens?type=beta</a>. Choose <b>All repositories</b> and give it <b>Read and write</b> access to <b>Administration</b>, <b>Contents</b> and <b>Pages</b> (leave <b>Metadata</b> on Read-only). The token stays in this browser and is only sent to GitHub.`,remember:"Remember the token on this device (otherwise it is forgotten when you close the tab)",userph:"your-username",needuser:"Enter your GitHub username first.",needtoken:"Paste your GitHub token first (see the note under the token field).",badtoken:"GitHub did not accept that token. Check that it has not expired and that you copied all of it.",mismatch:n=>`That token belongs to the GitHub user "${n}", not to the username you typed.`,noperm:"GitHub refused the action: the token needs Read and write access to Administration, Contents and Pages, for all repositories.",prep:"Preparing your site…",busy:"Publishing…",live:"Your site is published:",ghrepo:"View the repository on GitHub",ghnote:"The first GitHub Pages build can take about 30–60 seconds. If the page is not there yet, wait a moment and refresh.",building:"Publishing… GitHub Pages is building your site (usually 30–60 seconds).",taken:"That repository name is not available. Try another address.",private:"That repository is private, and GitHub Pages could not be turned on for it. Make it public on GitHub, or use another page address.",npub:"Publish to my Netlify",vpub:"Publish to my Vercel",pubas:"Publish to",addressH:"Page address (optional)",addrhintH:"Leave blank to use your business name. The site is created in your own account and updated when you publish again from the same address.",hosted:"Publishing to Netlify or Vercel only works from the Gatit page:",toobig:"The photos are too big to keep while you sign in. Use fewer or smaller photos, or download the ZIP.",nauth:"The sign-in was cancelled or did not match. Please try again.",makepublic:"Make it public if it is private",manage:"Manage the site on Netlify",vmanage:"Manage the site on Vercel",takenH:"That page address is not available. Try another one.",replaceV:n=>`Your Vercel account already has a project called "${n}". Replace its website files?`,phns:"Publishing to Netlify or Vercel",
 phn:`<ol><li>Press <b>Publish to my Netlify</b> or <b>Publish to my Vercel</b>. You do not need a token: you sign in on the host and allow access.</li><li><b>Netlify:</b> log in (free) and allow access. Gatit creates the site in your account at <b>page-address.netlify.app</b>. New accounts may keep it private: use the link shown after publishing to make it public.</li><li><b>Vercel:</b> sign up or log in, allow access to <b>all projects</b>, and you come back here to publish at <b>page-address.vercel.app</b>. Vercel's free Hobby plan is for non-commercial use only, so a business site needs a paid plan.</li><li>To update the site, change the fields and publish again from the same browser and the same <b>Page address</b>.</li></ol>`,
 perr:"Publishing failed. Please try again."},
@@ -2712,7 +2814,7 @@ upBad:"Ese código no es válido. Revísalo e inténtalo de nuevo.",upSave:"No s
 tag:"Convierte tu ficha de Google en una web y una app, en GitHub, Netlify o Vercel",gsearch:"Buscar mi negocio en Google Maps",web:"Tu web (opcional)",readweb:"Leer mi web",refresh:"Actualizar vista previa",mobile:"📱 Móvil",desktop:"🖥️ Escritorio",refreshed:"Vista previa actualizada",badlink:"Este enlace o usuario no es válido, por eso no aparece en la vista previa.",prevfail:"No se pudo actualizar la vista previa. Revisa el último campo que cambiaste.",ig:"Instagram (opcional)",fb:"Facebook (opcional)",pickone:"¿Cuál es tu negocio?",noneOf:"Ninguno de estos",webdone:"Web leída. Revisa los campos.",webfail:"No se pudo leer esa web.",webnone:"Escribe primero la dirección de tu web.",gsrc:"Enlace de Google Maps, o nombre y ciudad del negocio",hours:"Horario, uno por línea",tel:"Teléfono",maps:"Enlace de Google Maps (opcional)",rating:"Valoración (opcional)",reviews:"Opiniones a mostrar, una por línea (Nombre: texto)",fill:"Rellenar desde Google",fillnote:"Pega el enlace de Google Maps (Compartir) o escribe nombre y ciudad. Importa solo tu propio negocio.",name:"Nombre del negocio",bio:"Descripción",services:"Servicios, uno por línea",svcph:"Menú del día - 14 €",wa:"WhatsApp con prefijo del país",addr:"Dirección (opcional)",files:"Fotos (3 gratis, hasta 8 con Pro; la primera es la portada)",lang:"Idioma (app y web)",address:"Dirección de tu página = nombre del repositorio de GitHub (opcional)",pub:"Publicar en mi GitHub",addrhint:"Déjalo vacío para usar el nombre de tu negocio. Tras pulsar Publicar, la primera construcción de GitHub Pages suele tardar unos 30–60 segundos.",replace:n=>`Tu cuenta de GitHub ya tiene un repositorio llamado "${n}". ¿Reemplazar los archivos de su web?`,zip:"Descargar ZIP",phs:"Ayuda para publicar",
 php:`<ol><li>Crea una cuenta gratuita en <a href="https://github.com/signup" target="_blank" rel="noopener">github.com/signup</a> (sáltate este paso si ya tienes una).</li><li>Abre <a href="https://github.com/settings/tokens?type=beta" target="_blank" rel="noopener">github.com/settings/tokens?type=beta</a> y pulsa <b>Generate new token</b>. Pon una fecha de caducidad, elige <b>All repositories</b> y da acceso <b>Read and write</b> a <b>Administration</b>, <b>Contents</b> y <b>Pages</b> (deja <b>Metadata</b> en Read-only). Copia el token.</li><li>Escribe tu usuario y pega el token arriba, y pulsa <b>Publicar en mi GitHub</b>. Gatit crea el repositorio público en tu cuenta, prepara la rama, sube los archivos y activa GitHub Pages. No tienes que crear antes ningún repositorio ni rama.</li><li>Tu web estará en <b>tu-usuario.github.io/direccion/</b>. La primera construcción suele tardar entre 30 y 60 segundos.</li></ol><p>¿Sin cuenta ni token? Pulsa <b>Descargar ZIP</b>.</p>`,
 btype:"Tipo de negocio",btAuto:"Automático (genérico si no se detecta)",tplLabel:"Estilo",lkFine:"Ajustar el estilo",lkBg:"Color de fondo",lkInk:"Color del texto",lkCard:"Color de las tarjetas",lkAuto:"Auto",lkFont:"Tipografía",lkBgs:"Fondo de la página",lkShape:"Formas",lkBtn:"Botones",lkGal:"Galería",lkSp:"Espaciado",lkNote:"Elige primero un estilo y luego ajusta lo que quieras. Al elegir otro estilo se borran estos cambios.",color:"Color",preview:"Vista previa",switchTo:"Switch to English",
-badphoto:"No se pudo leer una foto. Prueba con JPG o PNG.",photoHint:"Arrastra aquí tus imágenes o toca para elegirlas.",photoBad:"No se encontró ninguna imagen. Usa archivos JPG, PNG o WebP.",photoRm:"Quitar foto",noworker:"La importación de Google aún no está configurada: añade la dirección del Worker.",nouser:"Pega un enlace de Google Maps o escribe nombre y ciudad primero.",reading:"Leyendo Google…",
+moreRead:"Leyendo archivos…",moreDone:n=>`${n} archivo(s) añadidos a tu información.`,moreBad:"No se pudo leer este archivo. Prueba con TXT, PDF, Word o CSV.",moreTitle:"Más información",moreImg:"Las imágenes se han añadido a tus fotos.",more:"Más información (opcional)",morePh:"Pega aquí lo que quieras: tu historia, precios, ofertas, preguntas frecuentes, notas…",moreHint:"O suelta aquí cualquier archivo (TXT, PDF, Word, CSV, HTML…) o toca para elegirlo. El diseño lo usa todo.",badphoto:"No se pudo leer una foto. Prueba con JPG o PNG.",photoHint:"Arrastra aquí tus imágenes o toca para elegirlas.",photoBad:"No se encontró ninguna imagen. Usa archivos JPG, PNG o WebP.",photoRm:"Quitar foto",noworker:"La importación de Google aún no está configurada: añade la dirección del Worker.",nouser:"Pega un enlace de Google Maps o escribe nombre y ciudad primero.",reading:"Leyendo Google…",
 done:n=>`Listo, ${n} fotos añadidas. Revisa cada campo antes de publicar.`,fillfail:"No se encontró el negocio. Prueba con nombre y ciudad, o búscalo en Google Maps y pega el enlace.",zipdone:"ZIP descargado. Descomprímelo y sube los archivos a GitHub o a cualquier alojamiento web",ghuser:"Tu usuario de GitHub",userhint:"Solo tu nombre de usuario de GitHub (por ejemplo, octocat), no la URL completa de GitHub ni tu correo.",ghtoken:"Token detallado de GitHub (fine-grained)",tokhint:`Créalo en <a href="https://github.com/settings/tokens?type=beta" target="_blank" rel="noopener">github.com/settings/tokens?type=beta</a>. Elige <b>All repositories</b> y dale acceso de <b>Read and write</b> a <b>Administration</b>, <b>Contents</b> y <b>Pages</b> (deja <b>Metadata</b> en Read-only). El token se queda en este navegador y solo se envía a GitHub.`,remember:"Recordar el token en este dispositivo (si no, se olvida al cerrar la pestaña)",userph:"tu-usuario",needuser:"Escribe primero tu usuario de GitHub.",needtoken:"Pega primero tu token de GitHub (mira la nota bajo el campo del token).",badtoken:"GitHub no ha aceptado ese token. Comprueba que no haya caducado y que lo has copiado entero.",mismatch:n=>`Ese token pertenece al usuario de GitHub "${n}", no al usuario que has escrito.`,noperm:"GitHub ha rechazado la acción: el token necesita acceso Read and write a Administration, Contents y Pages, para todos los repositorios.",prep:"Preparando tu web…",busy:"Publicando…",live:"Tu web está publicada:",ghrepo:"Ver el repositorio en GitHub",ghnote:"La primera construcción de GitHub Pages puede tardar unos 30–60 segundos. Si la página aún no aparece, espera un momento y actualiza.",building:"Publicando… GitHub Pages está construyendo tu web (suele tardar 30–60 segundos).",taken:"Ese nombre de repositorio no está disponible. Prueba con otra dirección.",private:"Ese repositorio es privado y no se ha podido activar GitHub Pages. Hazlo público en GitHub o usa otra dirección de página.",npub:"Publicar en mi Netlify",vpub:"Publicar en mi Vercel",pubas:"Publicar en",addressH:"Dirección de tu página (opcional)",addrhintH:"Déjalo vacío para usar el nombre de tu negocio. La web se crea en tu propia cuenta y se actualiza al publicar de nuevo con la misma dirección.",hosted:"Publicar en Netlify o Vercel solo funciona desde la página de Gatit:",toobig:"Las fotos son demasiado grandes para conservarlas mientras inicias sesión. Usa menos fotos o más pequeñas, o descarga el ZIP.",nauth:"El inicio de sesión se canceló o no coincidía. Inténtalo de nuevo.",makepublic:"Hazla pública si está en privado",manage:"Gestionar la web en Netlify",vmanage:"Gestionar la web en Vercel",takenH:"Esa dirección de página no está disponible. Prueba con otra.",replaceV:n=>`Tu cuenta de Vercel ya tiene un proyecto llamado "${n}". ¿Reemplazar los archivos de su web?`,phns:"Publicar en Netlify o Vercel",
 phn:`<ol><li>Pulsa <b>Publicar en mi Netlify</b> o <b>Publicar en mi Vercel</b>. No necesitas ningún token: inicias sesión en el alojamiento y das permiso.</li><li><b>Netlify:</b> entra (gratis) y da permiso. Gatit crea la web en tu cuenta en <b>direccion.netlify.app</b>. Las cuentas nuevas pueden dejarla en privado: usa el enlace que aparece al publicar para hacerla pública.</li><li><b>Vercel:</b> regístrate o entra, da acceso a <b>todos los proyectos</b> y vuelves aquí para publicar en <b>direccion.vercel.app</b>. El plan Hobby gratuito de Vercel es solo para uso no comercial, así que una web de negocio necesita un plan de pago.</li><li>Para actualizar la web, cambia los campos y vuelve a publicar desde el mismo navegador y la misma <b>Dirección de tu página</b>.</li></ol>`,
 perr:"No se pudo publicar. Inténtalo de nuevo."}};
