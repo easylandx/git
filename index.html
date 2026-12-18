@@ -745,7 +745,7 @@ blockquote{border:2px solid var(--k);border-left-width:8px;padding:16px;margin-b
 </style></head><body><div class="wrap">
 <div class="bento"><header class="bl hero${k ? "" : " solo"}">${photos[0] ? `<img src="${src(photos[0], 0)}" alt="${esc(name)}">` : ""}${hrs.length ? `<span class="st">${esc(hrs[0])}</span>` : "<span></span>"}<div class="big"><h1>${esc(words.join(" "))}${last ? ` <span>${esc(last)}</span>` : ""}</h1>${tag ? `<p>${esc(tag)}</p>` : ""}</div></header>
 ${tiles}</div>
-<footer><a href="https://easylandx.github.io/git/?utm_source=madewith&amp;utm_medium=footer&amp;utm_content=${slug()}" target="_blank" rel="noopener">Made with Gatit</a>${addr ? `<span>${esc(addr)}</span>` : ""}</footer>
+<footer><a href="https://easylandx.github.io/" target="_blank" rel="noopener">Made by EasyLandX</a>${addr ? `<span>${esc(addr)}</span>` : ""}</footer>
 </div>
 ${panels}
 <script>
@@ -850,7 +850,7 @@ footer{background:${dark ? "#000" : "color-mix(in srgb," + c + " 34%,var(--bg))"
 <div class="hero"><div class="w">${photos[0] ? `<div class="arch"><img src="${src(photos[0], 0)}" alt="${esc(name)}"></div>` : ""}<div><h1>${esc(name)}</h1><div class="hr"></div>${tag ? `<p class="mut">${esc(tag)}</p>` : ""}<div class="row">${cta}${svc.length ? `<a class="btn o" href="#servicios">${T("Ver tratamientos", "See treatments")}</a>` : ""}</div></div></div></div>
 ${secs}
 </main>
-<footer><div class="w"><p><b>${esc(name)}</b>${addr ? `<br>${esc(addr)}` : ""}${tel ? `<br>${T("Teléfono", "Phone")}: <a href="tel:${tel}">${esc($("tel").value)}</a>` : ""}</p><p><a href="https://easylandx.github.io/git/?utm_source=madewith&amp;utm_medium=footer&amp;utm_content=${slug()}" target="_blank" rel="noopener">Made with Gatit</a></p></div></footer>
+<footer><div class="w"><p><b>${esc(name)}</b>${addr ? `<br>${esc(addr)}` : ""}${tel ? `<br>${T("Teléfono", "Phone")}: <a href="tel:${tel}">${esc($("tel").value)}</a>` : ""}</p><p><a href="https://easylandx.github.io/" target="_blank" rel="noopener">Made by EasyLandX</a></p></div></footer>
 ${cta ? `<nav id="bar"${tel && wa ? "" : ' class="one"'}>${cta.replace(/ id="wa[01]"/, "")}${tel && wa ? `<a class="btn o" href="tel:${tel}">${T("Llamar", "Call")}</a>` : ""}</nav>` : ""}
 <script>
 const WA=${JSON.stringify(wa)},NM=${JSON.stringify(name).replace(/</g, "\\u003c")},ES=${es},go=m=>"https://wa.me/"+WA+"?text="+encodeURIComponent(m);
@@ -939,7 +939,7 @@ footer{background:var(--dk);color:var(--dm);padding:40px 0;font-size:14px}footer
 <main>
 ${secs}
 </main>
-<footer><div class="w"><p><b>${esc(name)}</b>${addr ? `<br>${esc(addr)}` : ""}${tel ? `<br>${T("Teléfono", "Phone")}: <a href="tel:${tel}">${esc($("tel").value)}</a>` : ""}</p><p><a href="https://easylandx.github.io/git/?utm_source=madewith&amp;utm_medium=footer&amp;utm_content=${slug()}" target="_blank" rel="noopener">Made with Gatit</a></p></div></footer>
+<footer><div class="w"><p><b>${esc(name)}</b>${addr ? `<br>${esc(addr)}` : ""}${tel ? `<br>${T("Teléfono", "Phone")}: <a href="tel:${tel}">${esc($("tel").value)}</a>` : ""}</p><p><a href="https://easylandx.github.io/" target="_blank" rel="noopener">Made by EasyLandX</a></p></div></footer>
 ${cta ? `<div class="bar">${cta}${tel && wa ? `<a class="btn s" href="tel:${tel}">${T("Llamar", "Call")}</a>` : ""}</div>` : ""}
 <script>
 const WA=${JSON.stringify(wa)},NM=${JSON.stringify(name).replace(/</g, "\\u003c")},ES=${es},go=m=>"https://wa.me/"+WA+"?text="+encodeURIComponent(m);
@@ -1063,7 +1063,7 @@ ${secs}
 <div class="row">${cta}${tel && wa ? `<a class="btn ghost" href="tel:${tel}">${T("Llamar", "Call")}</a>` : ""}${mp ? ext(mp, T("Cómo llegar", "Get directions")) : ""}${ig ? ext(ig, "Instagram") : ""}${fb ? ext(fb, "Facebook") : ""}${web ? ext(web, T("Web", "Website")) : ""}</div>
 ${addr ? `<small>${esc(addr)}</small>` : ""}${tel ? `<small><a href="tel:${tel}" style="color:var(--al)">${esc($("tel").value)}</a></small>` : ""}</div></div></section>
 </main>
-<footer><div class="wrap"><p><a href="https://easylandx.github.io/git/?utm_source=madewith&amp;utm_medium=footer&amp;utm_content=${slug()}" target="_blank" rel="noopener">Made with Gatit</a></p></div></footer>
+<footer><div class="wrap"><p><a href="https://easylandx.github.io/" target="_blank" rel="noopener">Made by EasyLandX</a></p></div></footer>
 ${flo}
 ${live ? '<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")<\/script>' : ""}
 </body></html>`;
@@ -1213,7 +1213,7 @@ a:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible{
 <div class="row" style="margin-top:0"><a class="btn" href="#ramo">${T("Diseña tu ramo", "Design your bouquet")}</a>${ctaHref ? `<a class="btn o" href="${esc(ctaHref)}"${ctaExt}>${ctaTxt}</a>` : ""}</div></div>
 ${p0 ? `<img class="ph hp" src="${p0}" alt="${esc(name)}">` : ""}</div></header>
 ${secs}
-<footer><div class="w"><p><b>${esc(name)}</b></p><p><a href="https://easylandx.github.io/git/?utm_source=madewith&amp;utm_medium=footer&amp;utm_content=${slug()}" target="_blank" rel="noopener">Made with Gatit</a></p></div></footer>
+<footer><div class="w"><p><b>${esc(name)}</b></p><p><a href="https://easylandx.github.io/" target="_blank" rel="noopener">Made by EasyLandX</a></p></div></footer>
 ${flo}
 <script>const D=${JSON.stringify(D).replace(/</g, "\\u003c")};${js}${live ? 'if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");' : ""}<\/script>
 </body></html>`;
@@ -1289,7 +1289,7 @@ a:focus-visible,button:focus-visible{outline:3px solid var(--at);outline-offset:
 <header><a class="br" href="#">${esc(name)}</a>${hdrBtn}</header>
 <section style="padding-bottom:40px"><div class="w"><div class="hb${photos[0] ? " ph" : ""}"${photos[0] ? ` role="img" aria-label="${esc(name)}"` : ""}><h1>${esc(name)}</h1></div><div style="margin-top:32px;max-width:40em">${tag ? `<p class="bio">${esc(tag)}</p>` : ""}<div class="row">${cta}${mp ? ext(mp, T("Cómo llegar", "Get directions")) : ""}</div>${ks.length ? `<ul class="ks">${ks.map(k => `<li>${esc(k)}</li>`).join("")}</ul>` : ""}</div></div></section>
 ${secs}
-<footer><p><b>${esc(name)}</b></p><p><a href="https://easylandx.github.io/git/?utm_source=madewith&amp;utm_medium=footer&amp;utm_content=${slug()}" target="_blank" rel="noopener">Made with Gatit</a></p></footer>
+<footer><p><b>${esc(name)}</b></p><p><a href="https://easylandx.github.io/" target="_blank" rel="noopener">Made by EasyLandX</a></p></footer>
 ${flo}
 ${live ? '<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")<\/script>' : ""}
 </body></html>`;
@@ -1373,7 +1373,7 @@ footer{background:var(--dk);color:#fff;padding:36px var(--pad) calc(36px + 60px)
 <header class="top"><b>${esc(name)}</b>${navL.length ? `<nav>${navL.map(([id, t]) => `<a href="#${id}">${esc(t)}</a>`).join("")}</nav>` : ""}</header>
 <section class="hero" ${heroStyle}><div class="w"><h1>${esc(name)}</h1>${tag ? `<p>${esc(tag)}</p>` : ""}<div class="row">${cta}${tel && wa ? ext("tel:" + tel, T("Llamar", "Call")) : ""}${ig ? ext(ig, "Instagram", "ig") : ""}</div></div></section>
 ${secs}
-<footer><div class="row">${wa ? `<a class="btn" href="${esc(waUrl(hello))}" target="_blank" rel="noopener">WhatsApp</a>` : ""}${tel ? `<a class="btn line" href="tel:${tel}">${esc($("tel").value.trim())}</a>` : ""}${ig ? ext(ig, "Instagram", "ig") : ""}</div><p><b>${esc(name)}</b>${addr ? " · " + esc(addr) : ""}</p><p><a href="https://easylandx.github.io/git/?utm_source=madewith&amp;utm_medium=footer&amp;utm_content=${slug()}" target="_blank" rel="noopener">Made with Gatit</a></p></footer>
+<footer><div class="row">${wa ? `<a class="btn" href="${esc(waUrl(hello))}" target="_blank" rel="noopener">WhatsApp</a>` : ""}${tel ? `<a class="btn line" href="tel:${tel}">${esc($("tel").value.trim())}</a>` : ""}${ig ? ext(ig, "Instagram", "ig") : ""}</div><p><b>${esc(name)}</b>${addr ? " · " + esc(addr) : ""}</p><p><a href="https://easylandx.github.io/" target="_blank" rel="noopener">Made by EasyLandX</a></p></footer>
 ${wa ? `<a class="fab" href="${esc(waUrl(hello))}" target="_blank" rel="noopener" aria-label="WhatsApp">WhatsApp</a>` : tel ? `<a class="fab" href="tel:${tel}" style="background:var(--al);color:#111">${T("Llamar", "Call")}</a>` : ""}
 ${script}
 </body></html>`;
@@ -1456,7 +1456,7 @@ footer{margin-top:54px;padding-top:18px;border-top:3px solid var(--m);display:fl
 <h1>${esc(words.join(" "))}${last ? ` <em>${esc(last)}</em>` : ""}</h1><p class="note">${esc(bio)}</p>
 <div class="stage"><div>${map}${amen.length ? `<div class="chips">${amen.map(a => `<span class="tag">${esc(a)}</span>`).join("")}</div>` : ""}</div><aside aria-live="polite">${cards}</aside></div>
 ${S.map(s => s.html).join("\n")}
-<footer><a href="https://easylandx.github.io/git/?utm_source=madewith&amp;utm_medium=footer&amp;utm_content=${slug()}" target="_blank" rel="noopener">Made with Gatit</a>${addr ? `<span>${esc(addr)}</span>` : ""}</footer></div>
+<footer><a href="https://easylandx.github.io/" target="_blank" rel="noopener">Made by EasyLandX</a>${addr ? `<span>${esc(addr)}</span>` : ""}</footer></div>
 <script>
 const R=${json(rooms)},WA=${json(wa)},HI=${json(hello)},ES=${es},$=i=>document.getElementById(i),all=s=>document.querySelectorAll(s);
 let room=0,guests=2;
@@ -1514,7 +1514,7 @@ function cateringPage(o) {
  ${photos.length>2?`<section><div class="w"><h2>${T("En la cocina","In the kitchen")}</h2><div class="gallery">${photos.slice(2,5).map((p,i)=>`<img src="${src(p,i+2)}" alt="${T("Cocina y platos","Kitchen and dishes")}" loading="lazy">`).join("")}</div></div></section>`:""}
  ${revs?`<section><div class="w"><h2>${T("Opiniones","Reviews")}</h2>${revs}</div></section>`:""}
  <section id="contact"><div class="w"><h2>${T("Hablemos de tu evento","Let's talk about your event")}</h2><div class="ct">${contacts}</div><p>${e(addrRaw)}</p><p>${social}</p></div></section></main>
- <footer><div class="w"><p>${T("Comunica cualquier alergia o intolerancia antes de confirmar el servicio.","Share any allergy or intolerance before confirming the service.")}</p><a href="https://easylandx.github.io/git/?utm_source=madewith&amp;utm_medium=footer&amp;utm_content=${slug()}" target="_blank" rel="noopener">Made with Gatit</a></div></footer>
+ <footer><div class="w"><p>${T("Comunica cualquier alergia o intolerancia antes de confirmar el servicio.","Share any allergy or intolerance before confirming the service.")}</p><a href="https://easylandx.github.io/" target="_blank" rel="noopener">Made by EasyLandX</a></div></footer>
  <script>${live?'if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");':""}<\/script></body></html>`;
 }
 
@@ -1754,7 +1754,7 @@ ${stepsHtml}
 <div class="g">${photos.slice(1).map((p,i)=>`<img src="${src(p,i+1)}" alt="">`).join("")}</div>
 ${revs?`<h2>${es?"Opiniones":"Reviews"}</h2>${revs}`:""}
 ${v("addr")?`<p style="text-align:center">📍 ${v("addr")}</p>`:""}
-<small><a href="https://easylandx.github.io/git/?utm_source=madewith&amp;utm_medium=footer&amp;utm_content=${slug()}" target="_blank" rel="noopener">Made with Gatit</a></small></main>
+<small><a href="https://easylandx.github.io/" target="_blank" rel="noopener">Made by EasyLandX</a></small></main>
 ${live?'<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")<\/script>':""}
 </body></html>`;
 }
@@ -2702,7 +2702,7 @@ async function publish() {
     if (info && !(saved && saved.owner === owner && saved.repo === repo && saved.biz === biz) && !confirm(tr("replace", repo))) return sayBoth("");
     const fresh = !info;
     if (fresh) {
-      info = await gh("/user/repos", "POST", {name:repo, description:biz.slice(0,200) + " (website made with Gatit)", homepage:guess, private:false, auto_init:true, has_issues:false, has_projects:false, has_wiki:false})
+      info = await gh("/user/repos", "POST", {name:repo, description:biz.slice(0,200) + " (website made by EasyLandX)", homepage:guess, private:false, auto_init:true, has_issues:false, has_projects:false, has_wiki:false})
         .catch(e => { throw e.status === 422 ? Object.assign(e, {taken:true}) : e; });
     }
     isPrivate = !!info.private;
