@@ -2202,16 +2202,205 @@ const showCands = (list, q) => {
   box.hidden = false;
 };
 
-async function readWeb(loud) { /* public info from the business's own website: description, Instagram, WhatsApp, phone */
-  const w = $("web").value.trim(); if (!w || !WORKER) return;
-  if (loud) { $("readweb").disabled = true; say(tr("reading")); }
+/* ---- Read my website: reads the home page and its key subpages, and fills every field it can ---- */
+const webAuto = {}; /* what the reader wrote, so a second click refreshes it without touching what you typed */
+const webSet = (id, v) => { const el = $(id); v = (v == null ? "" : String(v)).trim(); if (!v) return false; const cur = el.value.trim(); if (cur && webAuto[id] !== cur) return false; el.value = v; webAuto[id] = v; return true; };
+/* a page is read directly when the site allows it, otherwise through public read-only relays */
+async function proxyFetch(url, blob, min = 3000) {
+  const tries = [(u, s) => fetch(u, {signal: s}), (u, s) => fetch("https://api.allorigins.win/raw?url=" + encodeURIComponent(u), {signal: s}), (u, s) => fetch("https://corsproxy.io/?" + encodeURIComponent(u), {signal: s})];
+  if (blob) tries.push((u, s) => wfetch(WORKER + "?img=" + encodeURIComponent(u), {signal: s}));
+  for (const t of tries) {
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 8000);
+    try {
+      const r = await t(url, ctl.signal); if (!r.ok) continue;
+      if (blob) { const b = await r.blob(); if (b.size > min && b.type !== "image/svg+xml" && (/^image\//.test(b.type) || b.type === "application/octet-stream")) return b; continue; }
+      const tx = await r.text(); if (/<html|<body|<head|<!doctype/i.test(tx.slice(0, 3000))) return tx;
+    } catch (e) {} finally { clearTimeout(timer); }
+  }
+  return null;
+}
+const WEB_JUNK = "script,style,noscript,svg,template,iframe,nav,form,select,option,button,[hidden],[aria-hidden=true],[class*=cookie i],[id*=cookie i],[class*=consent i],[id*=consent i],[class*=gdpr i],[id*=gdpr i]";
+const WEB_NOISE = /cookie|©|copyright|todos los derechos|all rights reserved|aviso legal|pol[ií]tica de (privacidad|cookies)|privacy policy|terms (of|and)|t[eé]rminos|suscr[ií]b|subscribe|newsletter|javascript|skip to|saltar al|powered by|dise[ñn]ad[oa] por|designed by|s[ií]guenos|follow us|iniciar sesi|log ?in\b|carrito|\bcart\b/i;
+const WEB_DAYS = {monday: "Lunes", tuesday: "Martes", wednesday: "Miércoles", thursday: "Jueves", friday: "Viernes", saturday: "Sábado", sunday: "Domingo"};
+const webDay = d => { const k = String(d).replace(/^.*[\/#]/, "").toLowerCase(); return L() === "es" ? (WEB_DAYS[k] || String(d)) : k.charAt(0).toUpperCase() + k.slice(1); };
+const webCur = c => ({EUR: "€", USD: "$", GBP: "£"}[String(c || "").toUpperCase()] || (c ? " " + c : "€"));
+function webLines(doc) {
+  const b = doc.body ? doc.body.cloneNode(true) : null; if (!b) return [];
+  b.querySelectorAll(WEB_JUNK).forEach(n => n.remove());
+  b.querySelectorAll("br").forEach(n => n.replaceWith("\n"));
+  b.querySelectorAll("p,h1,h2,h3,h4,h5,h6,li,tr,div,section,article,address,blockquote,dd,dt,footer,header,ul,ol,table,figcaption").forEach(n => { n.prepend("\n"); n.append("\n"); });
+  b.querySelectorAll("td,th,span,a,strong,b,em,label,time,small").forEach(n => n.append(" "));
+  const seen = new Set();
+  return (b.textContent || "").split("\n").map(x => x.replace(/\s+/g, " ").trim()).filter(x => x.length > 1 && !seen.has(x) && seen.add(x));
+}
+function webLd(doc) {
+  const out = [], walk = x => { if (!x || typeof x !== "object") return; if (Array.isArray(x)) return x.forEach(walk); out.push(x); walk(x["@graph"]); };
+  doc.querySelectorAll('script[type="application/ld+json"]').forEach(s => { try { walk(JSON.parse(s.textContent.trim())); } catch (e) {} });
+  return out;
+}
+const ldType = n => [].concat(n["@type"] || []).join(" ");
+const ldStr = x => x && typeof x === "object" ? (x.name || x.url || x["@id"] || "") : (x || "");
+function webParse(html, base) {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const abs = u => { try { return new URL(u, base).href; } catch (e) { return ""; } };
+  const mt = n => { const e = doc.querySelector(`meta[property="${n}"],meta[name="${n}"]`); return e ? (e.getAttribute("content") || "").trim() : ""; };
+  const txt = e => (e && e.textContent || "").replace(/\s+/g, " ").trim();
+  const P = {base, title: txt(doc.querySelector("title")), h1: txt(doc.querySelector("h1")), links: [], images: [], logos: [], services: [], hours: [], reviews: [], social: []};
+  const ld = webLd(doc);
+  const bizs = ld.filter(n => /LocalBusiness|Restaurant|Store|Shop|Salon|Dentist|Physician|Clinic|Hotel|Cafe|Bakery|Gym|Organization|Professional|Spa|Florist|Pharmacy|Beauty|Health/i.test(ldType(n)) && !/^(Offer|Service|Product|MenuItem|PostalAddress|Review)$/.test(ldType(n)) && (n.name || n.telephone || n.address));
+  const biz = bizs.find(n => n.address) || bizs[0] || {};
+  P.name = ldStr(biz.name) || mt("og:site_name");
+  P.desc = ldStr(biz.description) || mt("og:description") || mt("description");
+  P.phone = ldStr(biz.telephone); P.email = ldStr(biz.email);
+  const a = biz.address;
+  if (a) P.address = typeof a === "string" ? a : [a.streetAddress, [a.postalCode, a.addressLocality].filter(Boolean).join(" "), a.addressRegion].filter(Boolean).join(", ");
+  [].concat(biz.openingHours || []).forEach(x => P.hours.push(String(x)));
+  [].concat(biz.openingHoursSpecification || []).forEach(s => { const d = [].concat(s.dayOfWeek || []).map(webDay).join(", "); if (d && s.opens) P.hours.push(`${d}: ${String(s.opens).slice(0, 5)}–${String(s.closes || "").slice(0, 5)}`); });
+  const ar = biz.aggregateRating; if (ar && ar.ratingValue) P.rating = (ar.ratingValue + " · " + (ar.reviewCount || ar.ratingCount || "")).replace(/ · $/, "");
+  [].concat(biz.review || []).forEach(r => { const t = r && (r.reviewBody || r.description); if (t) P.reviews.push({author: ldStr(r.author), text: String(t), rating: r.reviewRating && +r.reviewRating.ratingValue}); });
+  ld.filter(n => /^(Offer|Service|Product|MenuItem)$/.test(ldType(n)) && n.name).slice(0, 14).forEach(n => { const o = [].concat(n.offers || [])[0] || {}, p = n.price || o.price, c = n.priceCurrency || o.priceCurrency; P.services.push(String(n.name) + (p ? " - " + p + webCur(c) : "")); });
+  P.images.push(mt("og:image"), mt("twitter:image"), ...[].concat(biz.image || []).map(ldStr));
+  P.images = P.images.filter(Boolean).map(abs);
+  if (biz.logo) P.logos.push(abs(ldStr(biz.logo)));
+  let wa = "", tel = "", mail = "", ig = "", fb = "", maps = "";
+  doc.querySelectorAll("a[href]").forEach(an => {
+    const h = (an.getAttribute("href") || "").trim(); if (!h || /^(javascript:|#)/i.test(h)) return;
+    if (/^tel:/i.test(h)) { try { tel = tel || decodeURIComponent(h.slice(4)).replace(/\s+/g, " ").trim(); } catch (e) {} return; }
+    if (/^mailto:/i.test(h)) { try { mail = mail || decodeURIComponent(h.slice(7)).split("?")[0].trim(); } catch (e) {} return; }
+    const u = abs(h); if (!u) return;
+    P.links.push({u, t: txt(an).slice(0, 60)});
+    if (/wa\.me|whatsapp/i.test(u)) { const m = u.match(/(?:wa\.me\/(?:message\/)?|phone=)\+?(\d{8,15})/i); if (m) wa = wa || m[1]; return; }
+    const i = u.match(/instagram\.com\/([\w.]{2,30})/i); if (i) { if (!/^(p|reel|reels|explore|accounts|share|stories|tv|about)$/i.test(i[1])) ig = ig || "@" + i[1].replace(/\.$/, ""); return; }
+    const f = u.match(/(?:facebook\.com|fb\.com)\/([^?#\s]+)/i); if (f) { if (!/^(sharer|share|plugins|tr|dialog|login|policies|help)/i.test(f[1])) fb = fb || u.replace(/^https?:\/\/(www\.)?/, "").split(/[?#]/)[0].replace(/\/$/, ""); return; }
+    const so = u.match(/(tiktok|youtube|youtu\.be|twitter|x|linkedin|pinterest|telegram)\.(?:com|be|me)\/(?!share|intent|sharer)/i); if (so && /^https?:\/\/(www\.)?(tiktok|youtube|youtu|twitter|x|linkedin|pinterest|t)\./i.test(u)) { P.social.push(u.replace(/^https?:\/\/(www\.)?/, "").split(/[?#]/)[0].replace(/\/$/, "")); return; }
+    if (/google\.[a-z.]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps|g\.page/i.test(u)) maps = maps || u;
+  });
+  P.wa = wa; P.tel = tel; P.mail = mail || P.email; P.ig = ig; P.fb = fb; P.maps = maps;
+  if (!P.address) { const ad = doc.querySelector("address,[itemprop=streetAddress]"); if (ad && txt(ad).length < 140) P.address = txt(ad); }
+  if (!P.maps) { const fr = doc.querySelector('iframe[src*="google.com/maps"]'); if (fr) { const q = (fr.getAttribute("src") || "").match(/[?&]q=([^&]+)/); if (q) P.maps = "https://www.google.com/maps?q=" + q[1]; } }
+  /* images */
+  doc.querySelectorAll("[style*=background]").forEach(e => { const m = (e.getAttribute("style") || "").match(/url\(['"]?([^'")]+)['"]?\)/i); if (m && !/^data:/.test(m[1]) && !/logo|icon|sprite|\.svg/i.test(m[1])) P.images.push(abs(m[1])); });
+  doc.querySelectorAll("img").forEach(im => {
+    let s = im.getAttribute("data-src") || im.getAttribute("data-lazy-src") || im.getAttribute("data-original") || "";
+    const ss = im.getAttribute("srcset") || im.getAttribute("data-srcset");
+    if (ss) { const best = ss.split(",").map(x => x.trim().split(/\s+/)).map(([u, w]) => [u, parseInt(w) || 0]).sort((x, y) => y[1] - x[1])[0]; if (best && best[0]) s = best[0]; }
+    s = s || im.getAttribute("src") || ""; if (!s || /^data:/.test(s)) return;
+    const info = [s, im.getAttribute("alt"), im.className, im.id].join(" "), w = parseInt(im.getAttribute("width")) || 0, h = parseInt(im.getAttribute("height")) || 0;
+    if (/logo/i.test(info) && !/hero|banner|slide/i.test(info)) { if (!/\.svg/i.test(s)) P.logos.push(abs(s)); return; }
+    if ((w && w < 150) || (h && h < 100)) return;
+    if (/icon|sprite|avatar|favicon|pixel|tracking|badge|flag|payment|visa|mastercard|paypal|emoji|spinner|loading|placeholder|\.svg|\.gif/i.test(info)) return;
+    P.images.push(abs(s));
+  });
+  let best = 0; doc.querySelectorAll('link[rel~="apple-touch-icon"],link[rel~="icon"]').forEach(l => { const sz = parseInt((l.getAttribute("sizes") || "0").split("x")[0]) || 0; if (l.getAttribute("href") && sz >= best && !/\.svg|\.ico/i.test(l.getAttribute("href"))) { best = sz; P.logos.push(abs(l.getAttribute("href"))); } });
+  /* services: lists and cards under a "services / menu / products / prices" heading */
+  const SVC_H = /servicios|services|carta|men[uú]|productos|products|tratamientos|treatments|precios|prices|tarifas|especialidades|what we (do|offer)|qu[eé] (hacemos|ofrecemos)|cat[aá]logo|platos/i;
+  doc.querySelectorAll("h1,h2,h3").forEach(h => {
+    if (P.services.length >= 14 || !SVC_H.test(h.textContent) || h.textContent.length > 60) return;
+    const lvl = +h.tagName[1], got = [], grab = el => el.querySelectorAll("li,h3,h4,h5").forEach(x => { const t = txt(x); if (t.length >= 3 && t.length <= 90 && !WEB_NOISE.test(t)) got.push(t); });
+    let el = h.nextElementSibling, n = 0;
+    while (el && n++ < 8) { if (/^H[1-6]$/.test(el.tagName) && +el.tagName[1] <= lvl) break; if (/^(LI)$/.test(el.tagName)) { const t = txt(el); if (t.length <= 90) got.push(t); } grab(el); el = el.nextElementSibling; }
+    if (!got.length && h.parentElement) grab(h.parentElement);
+    got.forEach(t => { if (t !== txt(h) && !SVC_H.test(t) && P.services.length < 14) P.services.push(t); });
+  });
+  /* reviews on the page */
+  doc.querySelectorAll('blockquote,[class*=testimonial i] p,[class*=review i] p,[class*=opinion i] p,[class*=resena i] p').forEach(p => {
+    const el = p.tagName === "BLOCKQUOTE" ? (p.querySelector("p,q") || p) : p, t = txt(el).replace(/^["“”«»]+|["“”«»]+$/g, ""); if (t.length < 40 || t.length > 320 || P.reviews.length >= 8) return;
+    const par = p.tagName === "BLOCKQUOTE" ? p : p.closest("figure,li,article,div"), au = par && par.querySelector("cite,footer,figcaption,[class*=author i],[class*=name i]");
+    let author = au && !el.contains(au) && au !== el ? txt(au).replace(/^[-–—\s]+/, "") : ""; if (author.length > 40 || author === t) author = "";
+    if (!P.reviews.some(r => r.text.slice(0, 40) === t.slice(0, 40))) P.reviews.push({author, text: t});
+  });
+  P.lines = webLines(doc);
+  return P;
+}
+const WEB_ADDR = /\b(calle|c\/|avda\.?|avenida|plaza|pza\.?|paseo|camino|carrer|ronda|carretera|street|road|avenue|boulevard)\b.{0,70}\d/i;
+const WEB_TIME = /\d{1,2}([:.h]\d{2})?\s*(-|–|—|a|to|y)\s*\d{1,2}([:.h]\d{2})?|\d{1,2}:\d{2}/i;
+const WEB_PRICE = /\d\s?(€|eur|\$|usd|£)|(€|\$|£)\s?\d/i;
+
+async function readWeb(loud) { /* the business's own website: home page + contact / about / services pages */
+  let w = $("web").value.trim(); if (!w || !WORKER) return;
+  if (!/^https?:\/\//i.test(w)) w = "https://" + w;
+  if (loud) { $("readweb").disabled = true; say(tr("readingweb")); }
   try {
-    const r = await wfetch(WORKER + "?site=" + encodeURIComponent(w) + "&lang=" + L()), d = await r.json();
-    if (!r.ok) throw new Error(d.error);
-    const set = (id, v) => { if (v && !$(id).value.trim()) $(id).value = v; };
-    if (d.description && $("bio").value.trim().length < 40) $("bio").value = d.description;
-    set("ig", d.instagram); set("fb", d.facebook); set("tel", d.phone); set("wa", d.whatsapp ? "+" + d.whatsapp : "");
-    preview(); if (loud) say(tr("webdone"));
+    const es = L() === "es", filled = [], mark = (ok, k) => { if (ok) filled.push(k); return ok; };
+    const [wk, homeHtml] = await Promise.all([
+      wfetch(WORKER + "?site=" + encodeURIComponent(w) + "&lang=" + L()).then(async r => { const d = await r.json().catch(() => ({})); return r.ok ? d : {_err: d.error}; }).catch(() => ({})),
+      proxyFetch(w)
+    ]);
+    if (!homeHtml && (wk._err || !Object.keys(wk).length)) throw new Error(wk._err || tr("webfail"));
+    const pages = homeHtml ? [webParse(homeHtml, w)] : [];
+    if (pages[0]) { /* the pages that usually hold the useful facts */
+      const host = h => { try { return new URL(h).hostname.replace(/^www\./, ""); } catch (e) { return ""; } };
+      const rank = [/contact|contacto|ubicaci|d[oó]nde|donde|location|find-us|visit/i, /about|nosotr|sobre|qui[eé]nes|historia|story|equipo|team|filosof/i, /servic|tratamient|especialidad|carta|menu|men[uú]|producto|product|tarifa|precio|price|catalog|what-we/i, /horari|hours|opini|testimon|rese[nñ]|review|faq|preguntas|galer|gallery/i];
+      const home = w.split("#")[0].replace(/\/$/, ""), cand = new Map();
+      pages[0].links.forEach(l => {
+        if (host(l.u) !== host(w)) return;
+        const key = l.u.split("#")[0].replace(/\/$/, ""); if (key === home || /\.(pdf|jpe?g|png|gif|webp|zip|mp4|docx?|xlsx?)(\?|$)/i.test(key)) return;
+        const s = rank.findIndex(re => re.test(l.u + " " + l.t)); if (s >= 0 && (!cand.has(key) || cand.get(key) > s)) cand.set(key, s);
+      });
+      const urls = [...cand].sort((x, y) => x[1] - y[1]).slice(0, 6).map(x => x[0]);
+      (await Promise.all(urls.map(u => proxyFetch(u).then(h => h && webParse(h, u)).catch(() => null)))).forEach(p => p && pages.push(p));
+    }
+    const pick = k => { for (const p of pages) if (p[k]) return p[k]; return ""; };
+    const uniq = a => [...new Set(a.map(x => String(x).replace(/\s+/g, " ").trim()).filter(Boolean))];
+    const lines = uniq(pages.flatMap(p => p.lines || [])).filter(l => !WEB_NOISE.test(l));
+    /* name */
+    const tn = ((pages[0] && pages[0].title) || "").split(/\s+[|–—·•-]\s+/)[0].trim();
+    mark(webSet("name", pick("name") || wk.name || tn), "name");
+    /* description: meta description + the best paragraphs of the site (>240 characters adds an "About" section) */
+    const desc = (wk.description || pick("desc") || "").replace(/\s+/g, " ").trim();
+    const paras = lines.filter(l => l.length >= 80 && l.length <= 420 && l.split(" ").length >= 12 && !WEB_PRICE.test(l) && !(desc && desc.includes(l.slice(0, 40)))).slice(0, 3);
+    let bio = [desc, ...paras].filter(Boolean).join(" ");
+    if (bio.length > 650) bio = bio.slice(0, 650).replace(/\s+\S*$/, "") + "…";
+    if ($("bio").value.trim().length < 40) webAuto.bio = $("bio").value.trim();
+    mark(webSet("bio", bio), "bio");
+    /* contact */
+    let tel = pick("tel") || wk.phone || pick("phone");
+    if (!tel) { const l = lines.find(x => /tel|llam|call|phone|m[oó]vil|contact/i.test(x) && x.length < 90 && (x.match(/\d/g) || []).length >= 9); const m = l && l.match(/(?:\+\d{1,3}[\s.-]?)?(?:\(?\d{2,4}\)?[\s.-]?){2,4}\d{2,4}/); if (m && m[0].replace(/\D/g, "").length >= 9 && m[0].replace(/\D/g, "").length <= 14) tel = m[0].trim(); }
+    const wa = wk.whatsapp ? "+" + String(wk.whatsapp).replace(/^\+/, "") : (pick("wa") ? "+" + pick("wa") : "");
+    mark(webSet("tel", tel), "tel"); mark(webSet("wa", wa), "wa");
+    mark(webSet("ig", wk.instagram || pick("ig")), "ig"); mark(webSet("fb", wk.facebook || pick("fb")), "fb");
+    /* address and map */
+    let addr = pick("address");
+    if (!addr) { const c = lines.filter(l => l.length < 110 && WEB_ADDR.test(l)); addr = c.find(l => /\b\d{5}\b/.test(l)) || c[0] || ""; addr = addr.replace(/^(direcci[oó]n|address|📍|ubicaci[oó]n)\s*:?\s*/i, ""); }
+    mark(webSet("addr", addr), "addr");
+    mark(webSet("maps", pick("maps") || (addr ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(addr + " " + ($("name").value || "")) : "")), "maps");
+    /* hours */
+    mark(webSet("hours", uniq([...pages.flatMap(p => p.hours), ...lines.filter(l => DAYS.test(l) && WEB_TIME.test(l) && l.length < 80)]).slice(0, 8).join("\n")), "hours");
+    /* services, with prices when the site shows them */
+    mark(webSet("services", uniq([...pages.flatMap(p => p.services), ...lines.filter(l => WEB_PRICE.test(l) && l.length < 90 && !DAYS.test(l))]).slice(0, 14).join("\n")), "services");
+    /* rating and reviews */
+    mark(webSet("rating", pick("rating")), "rating");
+    const stars = n => n ? ` (${"★".repeat(Math.max(1, Math.min(5, Math.round(n))))})` : "";
+    mark(webSet("reviews", pages.flatMap(p => p.reviews).filter((r, i, a) => a.findIndex(x => x.text.slice(0, 40) === r.text.slice(0, 40)) === i).slice(0, 6).map(r => `${(r.author || (es ? "Cliente" : "Customer")).replace(/[:\n]/g, " ").trim()}: ${r.text.replace(/\s+/g, " ").slice(0, 220)}${stars(r.rating)}`).join("\n")), "reviews");
+    /* more information: contact details and the useful text of every page that was read */
+    const used = new Set([...$("services").value.split("\n"), ...$("hours").value.split("\n"), addr, tel].map(x => x.replace(/\s+/g, " ").trim()).filter(Boolean));
+    const blocks = [], mail = pick("mail"), soc = uniq(pages.flatMap(p => p.social)).slice(0, 5);
+    const ct = [mail && "Email: " + mail, ...soc]; if (ct.length) blocks.push([es ? "Contacto" : "Contact", ...ct].join("\n"));
+    const bioN = $("bio").value.replace(/\s+/g, " ");
+    pages.forEach((p, i) => {
+      const ls = (p.lines || []).filter(l => !WEB_NOISE.test(l) && !used.has(l) && !bioN.includes(l.slice(0, 50)) && ((l.length >= 45 && l.length <= 420) || (l.length >= 12 && /\?$/.test(l)))).slice(0, 14);
+      if (ls.length < 2) return;
+      let h = (p.h1 || (i ? decodeURIComponent((p.base.split("/").filter(Boolean).pop() || "").replace(/\.\w+$/, "").replace(/[-_]+/g, " ")) : "") || "").slice(0, 55);
+      if (h && h.length < 60 && !/[.!?,;:]$/.test(h)) blocks.push([h, ...ls].join("\n")); else blocks.push(ls.join("\n"));
+    });
+    let more = blocks.join("\n\n"); if (more.length > 6000) more = more.slice(0, 6000).replace(/\s+\S*$/, "");
+    mark(webSet("more", more), "more");
+    /* photos: the site's own pictures, up to the plan limit */
+    const max = isPro() ? 8 : 3, room = max - photos.length;
+    if (room > 0 && pages.length) {
+      const seen = new Set(), urls = pages.flatMap(p => p.images).filter(u => { const k = u.split("?")[0].toLowerCase().replace(/-\d+x\d+(?=\.\w+$)/, ""); return !seen.has(k) && seen.add(k); }).slice(0, 16), got = [];
+      for (let i = 0; i < urls.length && got.length < room; i += 4) {
+        const res = await Promise.allSettled(urls.slice(i, i + 4).map(async u => { const b = await proxyFetch(u, true); if (!b) throw 0; const im = await decodeImg(b), a = im.width || im.naturalWidth, c = im.height || im.naturalHeight; if (Math.max(a, c) < 400 || Math.min(a, c) < 200) throw 0; return shrink(b); }));
+        res.forEach(r => { if (r.status === "fulfilled" && got.length < room && !got.includes(r.value)) got.push(r.value); });
+      }
+      if (got.length) { photos = photos.concat(got); drawPhotos(); filled.push("photos"); }
+    }
+    /* logo for the app icon */
+    if (!logo) for (const u of uniq(pages.flatMap(p => p.logos)).slice(0, 4)) { try { const b = await proxyFetch(u, true, 600); if (b) { setLogo(await toPng(b)); filled.push("logo"); break; } } catch (e) {} }
+    autoType([], [$("name").value, $("bio").value, $("services").value].join(" "));
+    preview();
+    const lab = es ? {name: "nombre", bio: "descripción", tel: "teléfono", wa: "WhatsApp", ig: "Instagram", fb: "Facebook", addr: "dirección", maps: "Maps", hours: "horario", services: "servicios", rating: "valoración", reviews: "reseñas", more: "más información", photos: "fotos", logo: "logo"} : {name: "name", bio: "description", tel: "phone", wa: "WhatsApp", ig: "Instagram", fb: "Facebook", addr: "address", maps: "Maps", hours: "hours", services: "services", rating: "rating", reviews: "reviews", more: "more information", photos: "photos", logo: "logo"};
+    if (loud) say(filled.length ? tr("webdone2", Math.max(1, pages.length), filled.map(k => lab[k]).join(", ")) : tr("webdone"));
   } catch (e) { if (loud) say(e.message || tr("webfail")); }
   if (loud) $("readweb").disabled = false;
 }
@@ -2232,7 +2421,6 @@ async function fillFrom(qs, q) {
     if (d.website && !$("web").value.trim()) $("web").value = d.website;
     if (!$("address").value) $("address").value = slug();
     autoType([d.primaryType, ...(Array.isArray(d.types) ? d.types : []), d.type, d.category], [d.name, d.bio, (d.services || []).join(" ")].join(" "));
-    await readWeb(false); /* extra source: their own website */
     const got = await Promise.allSettled((d.photos || []).slice(0, isPro() ? 8 : 3).map(async u => {
       const p = await wfetch(WORKER + "?img=" + encodeURIComponent(u));
       if (!p.ok) throw new Error();
@@ -2240,6 +2428,7 @@ async function fillFrom(qs, q) {
     }));
     photos = got.filter(x => x.status === "fulfilled").map(x => x.value);
     drawPhotos(); preview();
+    await readWeb(false); /* extra source: their own website (fills the gaps and tops up photos) */
     say(tr("done", photos.length));
   } catch (e) { say(e.message || tr("fillfail")); }
   $("fill").disabled = false;
@@ -2798,7 +2987,7 @@ upList:"<li><b>All 7 looks</b> (Original, Classic and Soft are free) <b>and the 
 upBuy:"Get Gatit Pro",upHave:"Already have an unlock code?",upGo:"Activate",upPh:"CODE",upNote:"Your unlock is saved in this browser only, so on another browser or device enter your code again.",
 f_tpl:"The Bold, Elegant, Dark and Gallery looks and most fine-tuning controls (colours, typeface, background, gallery, spacing) are Pro features.",f_photos:"Using more than 3 photos is a Pro feature.",f_fill:"Fill from Google is a Pro feature.",
 upBad:"That code is not valid. Check it and try again.",upSave:"Could not save the unlock in this browser. Allow storage and try again.",unlocked:"Pro unlocked ✓",badUrl:"That unlock code is not valid.",
-tag:"Turn your Google listing into a website and app, on GitHub, Netlify or Vercel",gsearch:"Find my business on Google Maps",web:"Your website (optional)",readweb:"Read my website",refresh:"Update preview",mobile:"📱 Mobile",desktop:"🖥️ Desktop",refreshed:"Preview updated",badlink:"This link or handle is not valid, so it is not shown in the preview.",prevfail:"The preview could not be updated. Check the last field you changed.",ig:"Instagram (optional)",fb:"Facebook (optional)",pickone:"Which one is your business?",noneOf:"None of these",webdone:"Website read. Check the fields.",webfail:"Could not read that website.",webnone:"Type your website address first.",gsrc:"Google Maps link, or business name and city",hours:"Opening hours, one per line",tel:"Phone",maps:"Google Maps link (optional)",rating:"Rating (optional)",reviews:"Reviews to show, one per line (Name: text)",fill:"Fill from Google",fillnote:"Paste the link from Google Maps (Share) or type the name and city. Import only your own business.",name:"Business name",bio:"Description",services:"Services, one per line",svcph:"Menu del día - 14 €",wa:"WhatsApp number with country code",addr:"Address (optional)",files:"Photos (3 free, up to 8 with Pro; the first is the cover)",lang:"Language (app and website)",address:"Page address = GitHub repository name (optional)",pub:"Publish to my GitHub",addrhint:"Leave blank to use your business name. After clicking Publish, the first GitHub Pages build usually takes ~30–60 seconds.",replace:n=>`Your GitHub account already has a repository called "${n}". Replace its website files?`,zip:"Download ZIP",phs:"Publishing help",
+tag:"Turn your Google listing into a website and app, on GitHub, Netlify or Vercel",gsearch:"Find my business on Google Maps",web:"Your website (optional)",readweb:"Read my website",refresh:"Update preview",mobile:"📱 Mobile",desktop:"🖥️ Desktop",refreshed:"Preview updated",badlink:"This link or handle is not valid, so it is not shown in the preview.",prevfail:"The preview could not be updated. Check the last field you changed.",ig:"Instagram (optional)",fb:"Facebook (optional)",pickone:"Which one is your business?",noneOf:"None of these",webdone:"Website read. Check the fields.",readingweb:"Reading your website…",webdone2:(p,l)=>`Website read (${p} page${p>1?"s":""}). Filled: ${l}. Check the fields.`,webfail:"Could not read that website.",webnone:"Type your website address first.",gsrc:"Google Maps link, or business name and city",hours:"Opening hours, one per line",tel:"Phone",maps:"Google Maps link (optional)",rating:"Rating (optional)",reviews:"Reviews to show, one per line (Name: text)",fill:"Fill from Google",fillnote:"Paste the link from Google Maps (Share) or type the name and city. Import only your own business.",name:"Business name",bio:"Description",services:"Services, one per line",svcph:"Menu del día - 14 €",wa:"WhatsApp number with country code",addr:"Address (optional)",files:"Photos (3 free, up to 8 with Pro; the first is the cover)",lang:"Language (app and website)",address:"Page address = GitHub repository name (optional)",pub:"Publish to my GitHub",addrhint:"Leave blank to use your business name. After clicking Publish, the first GitHub Pages build usually takes ~30–60 seconds.",replace:n=>`Your GitHub account already has a repository called "${n}". Replace its website files?`,zip:"Download ZIP",phs:"Publishing help",
 php:`<ol><li>Create a free account at <a href="https://github.com/signup" target="_blank" rel="noopener">github.com/signup</a> (skip this if you already have one).</li><li>Open <a href="https://github.com/settings/tokens?type=beta" target="_blank" rel="noopener">github.com/settings/tokens?type=beta</a> and press <b>Generate new token</b>. Set an expiry, choose <b>All repositories</b>, and give <b>Read and write</b> access to <b>Administration</b>, <b>Contents</b> and <b>Pages</b> (leave <b>Metadata</b> on Read-only). Copy the token.</li><li>Type your username and paste the token above, then press <b>Publish to my GitHub</b>. Gatit creates the public repository in your account, sets up its branch, uploads the files and turns on GitHub Pages. You do not need to create a repository or a branch yourself.</li><li>Your site will be at <b>your-username.github.io/page-address/</b>. The first build usually takes 30–60 seconds.</li></ol><p>No account or token? Press <b>Download ZIP</b> instead.</p>`,
 btype:"Business type",btAuto:"Automatic (generic if not detected)",tplLabel:"Look",lkFine:"Fine-tune the look",lkBg:"Background colour",lkInk:"Text colour",lkCard:"Card colour",lkAuto:"Auto",lkFont:"Typeface",lkBgs:"Page background",lkShape:"Shapes",lkBtn:"Buttons",lkGal:"Gallery",lkSp:"Spacing",lkNote:"Pick a look first, then adjust anything. Choosing another look resets these changes.",color:"Colour",preview:"Preview",switchTo:"Cambiar a español",
 badphoto:"One photo could not be read. Try JPG or PNG.",more:"More information (optional)",morePh:"Paste anything here: your story, prices, offers, FAQs, notes…",moreHint:"Or drop any file here (TXT, PDF, Word, CSV, HTML…) or tap to choose it. The design uses all of it.",moreRead:"Reading files…",moreDone:n=>`${n} file(s) added to your information.`,moreBad:"This file could not be read. Try TXT, PDF, Word or CSV.",moreTitle:"More information",moreImg:"Images were added to your photos.",photoHint:"Drag your images here or tap to choose them.",photoBad:"No image found. Use JPG, PNG or WebP files.",photoRm:"Remove photo",noworker:"Google import is not set up yet: add the Worker address.",nouser:"Paste a Google Maps link or type the business name and city first.",reading:"Reading Google…",
@@ -2811,7 +3000,7 @@ upList:"<li><b>Los 7 estilos</b> (Original, Clásica y Suave son gratis) <b>y lo
 upBuy:"Conseguir Gatit Pro",upHave:"¿Ya tienes un código de desbloqueo?",upGo:"Activar",upPh:"CÓDIGO",upNote:"Tu desbloqueo se guarda solo en este navegador, así que en otro navegador o dispositivo vuelve a escribir tu código.",
 f_tpl:"Los estilos Atrevida, Elegante, Oscura y Galería y casi todos los ajustes (colores, tipografía, fondo, galería, espaciado) son funciones Pro.",f_photos:"Usar más de 3 fotos es una función Pro.",f_fill:"Rellenar desde Google es una función Pro.",
 upBad:"Ese código no es válido. Revísalo e inténtalo de nuevo.",upSave:"No se pudo guardar el desbloqueo en este navegador. Permite el almacenamiento e inténtalo de nuevo.",unlocked:"Pro desbloqueado ✓",badUrl:"Ese código de desbloqueo no es válido.",
-tag:"Convierte tu ficha de Google en una web y una app, en GitHub, Netlify o Vercel",gsearch:"Buscar mi negocio en Google Maps",web:"Tu web (opcional)",readweb:"Leer mi web",refresh:"Actualizar vista previa",mobile:"📱 Móvil",desktop:"🖥️ Escritorio",refreshed:"Vista previa actualizada",badlink:"Este enlace o usuario no es válido, por eso no aparece en la vista previa.",prevfail:"No se pudo actualizar la vista previa. Revisa el último campo que cambiaste.",ig:"Instagram (opcional)",fb:"Facebook (opcional)",pickone:"¿Cuál es tu negocio?",noneOf:"Ninguno de estos",webdone:"Web leída. Revisa los campos.",webfail:"No se pudo leer esa web.",webnone:"Escribe primero la dirección de tu web.",gsrc:"Enlace de Google Maps, o nombre y ciudad del negocio",hours:"Horario, uno por línea",tel:"Teléfono",maps:"Enlace de Google Maps (opcional)",rating:"Valoración (opcional)",reviews:"Opiniones a mostrar, una por línea (Nombre: texto)",fill:"Rellenar desde Google",fillnote:"Pega el enlace de Google Maps (Compartir) o escribe nombre y ciudad. Importa solo tu propio negocio.",name:"Nombre del negocio",bio:"Descripción",services:"Servicios, uno por línea",svcph:"Menú del día - 14 €",wa:"WhatsApp con prefijo del país",addr:"Dirección (opcional)",files:"Fotos (3 gratis, hasta 8 con Pro; la primera es la portada)",lang:"Idioma (app y web)",address:"Dirección de tu página = nombre del repositorio de GitHub (opcional)",pub:"Publicar en mi GitHub",addrhint:"Déjalo vacío para usar el nombre de tu negocio. Tras pulsar Publicar, la primera construcción de GitHub Pages suele tardar unos 30–60 segundos.",replace:n=>`Tu cuenta de GitHub ya tiene un repositorio llamado "${n}". ¿Reemplazar los archivos de su web?`,zip:"Descargar ZIP",phs:"Ayuda para publicar",
+tag:"Convierte tu ficha de Google en una web y una app, en GitHub, Netlify o Vercel",gsearch:"Buscar mi negocio en Google Maps",web:"Tu web (opcional)",readweb:"Leer mi web",refresh:"Actualizar vista previa",mobile:"📱 Móvil",desktop:"🖥️ Escritorio",refreshed:"Vista previa actualizada",badlink:"Este enlace o usuario no es válido, por eso no aparece en la vista previa.",prevfail:"No se pudo actualizar la vista previa. Revisa el último campo que cambiaste.",ig:"Instagram (opcional)",fb:"Facebook (opcional)",pickone:"¿Cuál es tu negocio?",noneOf:"Ninguno de estos",webdone:"Web leída. Revisa los campos.",readingweb:"Leyendo tu web…",webdone2:(p,l)=>`Web leída (${p} página${p>1?"s":""}). Rellenado: ${l}. Revisa los campos.`,webfail:"No se pudo leer esa web.",webnone:"Escribe primero la dirección de tu web.",gsrc:"Enlace de Google Maps, o nombre y ciudad del negocio",hours:"Horario, uno por línea",tel:"Teléfono",maps:"Enlace de Google Maps (opcional)",rating:"Valoración (opcional)",reviews:"Opiniones a mostrar, una por línea (Nombre: texto)",fill:"Rellenar desde Google",fillnote:"Pega el enlace de Google Maps (Compartir) o escribe nombre y ciudad. Importa solo tu propio negocio.",name:"Nombre del negocio",bio:"Descripción",services:"Servicios, uno por línea",svcph:"Menú del día - 14 €",wa:"WhatsApp con prefijo del país",addr:"Dirección (opcional)",files:"Fotos (3 gratis, hasta 8 con Pro; la primera es la portada)",lang:"Idioma (app y web)",address:"Dirección de tu página = nombre del repositorio de GitHub (opcional)",pub:"Publicar en mi GitHub",addrhint:"Déjalo vacío para usar el nombre de tu negocio. Tras pulsar Publicar, la primera construcción de GitHub Pages suele tardar unos 30–60 segundos.",replace:n=>`Tu cuenta de GitHub ya tiene un repositorio llamado "${n}". ¿Reemplazar los archivos de su web?`,zip:"Descargar ZIP",phs:"Ayuda para publicar",
 php:`<ol><li>Crea una cuenta gratuita en <a href="https://github.com/signup" target="_blank" rel="noopener">github.com/signup</a> (sáltate este paso si ya tienes una).</li><li>Abre <a href="https://github.com/settings/tokens?type=beta" target="_blank" rel="noopener">github.com/settings/tokens?type=beta</a> y pulsa <b>Generate new token</b>. Pon una fecha de caducidad, elige <b>All repositories</b> y da acceso <b>Read and write</b> a <b>Administration</b>, <b>Contents</b> y <b>Pages</b> (deja <b>Metadata</b> en Read-only). Copia el token.</li><li>Escribe tu usuario y pega el token arriba, y pulsa <b>Publicar en mi GitHub</b>. Gatit crea el repositorio público en tu cuenta, prepara la rama, sube los archivos y activa GitHub Pages. No tienes que crear antes ningún repositorio ni rama.</li><li>Tu web estará en <b>tu-usuario.github.io/direccion/</b>. La primera construcción suele tardar entre 30 y 60 segundos.</li></ol><p>¿Sin cuenta ni token? Pulsa <b>Descargar ZIP</b>.</p>`,
 btype:"Tipo de negocio",btAuto:"Automático (genérico si no se detecta)",tplLabel:"Estilo",lkFine:"Ajustar el estilo",lkBg:"Color de fondo",lkInk:"Color del texto",lkCard:"Color de las tarjetas",lkAuto:"Auto",lkFont:"Tipografía",lkBgs:"Fondo de la página",lkShape:"Formas",lkBtn:"Botones",lkGal:"Galería",lkSp:"Espaciado",lkNote:"Elige primero un estilo y luego ajusta lo que quieras. Al elegir otro estilo se borran estos cambios.",color:"Color",preview:"Vista previa",switchTo:"Switch to English",
 moreRead:"Leyendo archivos…",moreDone:n=>`${n} archivo(s) añadidos a tu información.`,moreBad:"No se pudo leer este archivo. Prueba con TXT, PDF, Word o CSV.",moreTitle:"Más información",moreImg:"Las imágenes se han añadido a tus fotos.",more:"Más información (opcional)",morePh:"Pega aquí lo que quieras: tu historia, precios, ofertas, preguntas frecuentes, notas…",moreHint:"O suelta aquí cualquier archivo (TXT, PDF, Word, CSV, HTML…) o toca para elegirlo. El diseño lo usa todo.",badphoto:"No se pudo leer una foto. Prueba con JPG o PNG.",photoHint:"Arrastra aquí tus imágenes o toca para elegirlas.",photoBad:"No se encontró ninguna imagen. Usa archivos JPG, PNG o WebP.",photoRm:"Quitar foto",noworker:"La importación de Google aún no está configurada: añade la dirección del Worker.",nouser:"Pega un enlace de Google Maps o escribe nombre y ciudad primero.",reading:"Leyendo Google…",
