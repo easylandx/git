@@ -1,8 +1,8 @@
 {
   "id": "/app/",
-  "name": "EasyLandX",
-  "short_name": "EasyLandX",
-  "description": "Custom, conversion-focused landing pages for small businesses.",
+  "name": "Gatit",
+  "short_name": "Gatit",
+  "description": "Turn your Google listing into a website and app.",
   "lang": "en",
   "dir": "ltr",
   "start_url": "/app/?source=pwa",
