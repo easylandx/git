@@ -202,7 +202,7 @@ body.up #genfields,body.up #pwafields,body.up #stylefields{display:none}
  <p id="upfeat" hidden></p>
  <p data-ui="upIntro">Pro unlocks:</p>
  <ul data-uih="upList"></ul>
- <a class="upbuy" id="upbuy" href="https://buy.stripe.com/3cI9ASa6r4SH3QG17G0Jq0l" target="_blank" rel="noopener" data-ui="upBuy">Get Gatit Pro</a>
+ <a class="upbuy" id="upbuy" href="https://buy.stripe.com/3cIdR83I3cl9bj8cQo0Jq0m" target="_blank" rel="noopener" data-ui="upBuy">Get Gatit Pro</a>
  <h3 data-ui="upHave">Already have an unlock code?</h3>
  <div class="uprow"><input id="upcode" autocomplete="off" autocapitalize="characters" spellcheck="false" data-ph="upPh" placeholder="CODE"><button id="upgo" type="button" data-ui="upGo">Activate</button></div>
  <p id="upmsg" role="status"></p>
@@ -3073,7 +3073,7 @@ perr:"No se pudo publicar. Inténtalo de nuevo."}};
 /* needs UI (tr), so it must run after the UI block above, not earlier */
 selectHost(store("localStorage", HOST_KEY), false);
 /* FREE vs PRO. The code is checked in the browser and the unlock is saved only in this browser. */
-const BUY_URL = "https://buy.stripe.com/3cI9ASa6r4SH3QG17G0Jq0l", PRO_CODES = ["GITUP"];
+const BUY_URL = "https://buy.stripe.com/3cIdR83I3cl9bj8cQo0Jq0m", PRO_CODES = ["GATIT"];
 const validCode = c => PRO_CODES.includes(String(c || "").trim().toUpperCase());
 const ga = (n, p) => { try { gtag("event", n, p || {}); } catch {} };
 let proPending = null, toastT;
@@ -3113,7 +3113,7 @@ $("upgrade").addEventListener("click", e => {
   const r = $("upgrade").getBoundingClientRect();
   if (e.target === $("upgrade") && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) $("upgrade").close();
 });
-(function () { // auto-unlock after paying: https://easylandx.github.io/git/?code=gitup
+(function () { // auto-unlock after paying: https://easylandx.github.io/git/?code=gatit
   try {
     const q = new URLSearchParams(location.search), c = q.get("code");
     if (c === null || q.has("state")) return; /* ?code with a state is the Vercel sign-in, not an unlock code */
