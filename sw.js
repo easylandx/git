@@ -1,5 +1,5 @@
 /* Gatit service worker: app shell works offline; every API call goes straight to the network. */
-const VERSION = "gatit-v2";
+const VERSION = "gatit-v3";
 const SHELL = [
   "./", "index.html", "manifest.webmanifest", "favicon.svg", "favicon-32.png",
   "apple-touch-icon.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png"
@@ -12,7 +12,8 @@ self.addEventListener("install", e => {
 });
 
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith("gatit-") && k !== VERSION)   /* other apps share this origin: leave their caches alone */
+    .map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 self.addEventListener("fetch", e => {
@@ -24,7 +25,8 @@ self.addEventListener("fetch", e => {
 
   if (req.mode === "navigate") {                    /* page: fresh when online, cached when offline */
     e.respondWith(fetch(req).then(res => {
-      const copy = res.clone(); caches.open(VERSION).then(c => c.put("index.html", copy)); return res;
+      if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put("index.html", copy)); }
+      return res;
     }).catch(() => caches.match("index.html").then(r => r || caches.match("./"))));
     return;
   }
