@@ -63,7 +63,7 @@ main>section:first-of-type>#genfields>#btype~*,main>section:first-of-type>#genfi
 main>section:nth-of-type(2){order:1;margin:20px 0 8px}
 main>section:nth-of-type(2)>#refresh{margin-top:0}
 }
-#frame.desk{position:relative;overflow:hidden;height:680px}#frame.desk iframe{position:absolute;top:0;left:0;box-sizing:border-box;border-radius:14px;transform-origin:top left}
+#frame.desk{position:relative;overflow:hidden}#frame.desk iframe{position:absolute;top:0;left:0;box-sizing:border-box;border-radius:14px;transform-origin:top left}
 #msg{overflow-wrap:anywhere;font-weight:600;margin:8px 0;min-height:1.5em}
 .top{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .tools{display:flex;gap:10px;flex:none}
@@ -179,6 +179,7 @@ body.up #genfields,body.up #pwafields,body.up #stylefields{display:none}
 <button id="refresh" type="button" class="alt" style="margin-bottom:14px" data-ui="refresh">Update preview</button>
 <div class="seg" id="devices" role="group"><button type="button" data-dev="mobile" data-ui="mobile" aria-pressed="true">📱 Mobile</button><button type="button" data-dev="desktop" data-ui="desktop" aria-pressed="false">🖥️ Desktop</button></div>
 <div id="frame"><iframe id="view" title="Preview"></iframe></div>
+<button id="zoomv" type="button" class="alt" style="margin:8px 0 14px;padding:8px">🔍 Zoom in to read</button>
 <div id="stylefields"><label data-ui="tplLabel">Look</label><div id="tpls"></div><input type="hidden" id="tpl" value="original"><input type="hidden" id="lookx" value="{}">
 <label for="color" data-ui="color">Colour</label><input id="color" type="color" value="#1a73e8">
 <details id="lkfine"><summary data-ui="lkFine">Fine-tune the look</summary><div id="lkbox">
@@ -1938,24 +1939,48 @@ document.querySelectorAll("#lkbox input[type=color]").forEach(inp => inp.addEven
 document.querySelectorAll("#lkbox .lkr").forEach(b => b.addEventListener("click", () => { lookSet(b.dataset.r, ""); syncLook(); preview(); }));
 $("tpls").onclick = e => { const b = e.target.closest(".tp"); if (b) { if (!isPro() && !FREE_TPLS.includes(b.dataset.t)) return needPro("tpl"); $("tpl").value = b.dataset.t; $("lookx").value = "{}"; markTpl(); preview(); } };
 $("color").addEventListener("input", () => { markTpl(); preview(); });
-/* a fresh iframe every time, so the preview can never keep showing an old page; keeps the scroll position */
+/* a fresh iframe every time, so the preview can never keep showing an old page; keeps the scroll position in Zoom mode */
+let device = "mobile", whole = true, fullH = 0, measured = 0;
+const VIEW = { mobile: [390, 780], desktop: [1100, 700] }; /* screen the page is laid out for */
+/* preview only (never published): freeze vh units, unroll page-by-page layouts and report the page height */
+const MEASURE = `(function(){var last=0;function send(){var d=document.documentElement,b=document.body;if(!b)return;var h=Math.ceil(Math.max(b.scrollHeight,b.getBoundingClientRect().bottom+(window.scrollY||0)+(parseFloat(getComputedStyle(b).marginBottom)||0)));if(Math.abs(h-last)>3){last=h;parent.postMessage({gatitH:h},"*")}}addEventListener("load",function(){send();if(window.ResizeObserver)new ResizeObserver(send).observe(document.body);[300,1000,2500].forEach(function(t){setTimeout(send,t)})})})();`;
+const UNROLL = `<style>html,body{height:auto!important;min-height:0!important;overflow:visible!important}#book{display:block!important;overflow:visible!important}#book>.pg{height:auto!important;overflow:visible!important}</style>`;
+function wholeDoc(html) {
+  const base = VIEW[device][1], vh = t => t.replace(/(\d*\.?\d+)[sdl]?vh\b/g, (m, n) => Math.round(n * base / 100) + "px");
+  html = html.replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi, (m, a, c, z) => a + vh(c) + z).replace(/(\sstyle=")([^"]*)(")/gi, (m, a, c, z) => a + vh(c) + z);
+  const add = (/<main id="book"/.test(html) ? UNROLL : "") + "<script>" + MEASURE + "<\/script>", i = html.lastIndexOf("</body>");
+  return i < 0 ? html + add : html.slice(0, i) + add + html.slice(i);
+}
+let lastHtml = "";
 function drawView(html, force) {
-  const old = $("view"); let y = 0; if (!force && old.srcdoc === html) return; try { y = old.contentWindow.scrollY || 0; } catch (e) {}
-  const nv = old.cloneNode(false); nv.removeAttribute("srcdoc"); if (upl) nv.setAttribute("sandbox", "allow-scripts allow-forms allow-popups allow-modals"); else nv.removeAttribute("sandbox"); nv.srcdoc = html;
-  if (y) nv.addEventListener("load", () => { try { nv.contentWindow.scrollTo(0, y); } catch (e) {} }, { once: true });
+  const old = $("view"); let y = 0; if (!force && lastHtml === html && old.hasAttribute("srcdoc")) return; try { y = old.contentWindow.scrollY || 0; } catch (e) {}
+  lastHtml = html; measured = 0;
+  const nv = old.cloneNode(false); nv.removeAttribute("srcdoc"); if (upl) nv.setAttribute("sandbox", "allow-scripts allow-forms allow-popups allow-modals"); else nv.removeAttribute("sandbox"); nv.srcdoc = whole ? wholeDoc(html) : html;
+  if (y && !whole) nv.addEventListener("load", () => { try { nv.contentWindow.scrollTo(0, y); } catch (e) {} }, { once: true });
   old.replaceWith(nv); fit();
 }
-/* device toggle (as in Pop): phone-shaped preview, or a 1100px-wide desktop page scaled down to fit */
-let device = "mobile";
+/* device toggle: "Whole page" scales the full page to fit one screen; "Zoom" is a normal scrolling screen for reading */
 function fit() {
-  const f = $("frame"), v = $("view");
-  if (device === "mobile") { f.classList.remove("desk"); f.style.height = ""; v.style.width = v.style.height = v.style.transform = ""; return; }
+  const f = $("frame"), v = $("view"), [w, base] = VIEW[device];
+  const room = Math.max(320, innerHeight - $("devices").offsetHeight - 32);
   f.classList.add("desk");
-  const w = 1100, k = Math.min(1, f.clientWidth / w);
-  v.style.width = w + "px"; v.style.height = (680 / k) + "px"; v.style.transform = `scale(${k})`;
+  const h = whole ? Math.max(fullH || base, 200) : device === "mobile" ? Math.min(680, room) : 0;
+  const k = Math.min(1, f.clientWidth / (w + 16), h ? room / (h + 16) : 1);
+  const vh = h || Math.min(680, room) / k;
+  /* 8px border on each side is part of the box */
+  v.style.width = (w + 16) + "px"; v.style.height = (vh + 16) + "px"; v.style.transform = `scale(${k})`;
+  v.style.left = Math.max(0, (f.clientWidth - (w + 16) * k) / 2) + "px";
+  f.style.height = Math.ceil((vh + 16) * k) + "px";
 }
-function setDevice(d) { device = d; document.querySelectorAll("[data-dev]").forEach(b => b.setAttribute("aria-pressed", b.dataset.dev === d)); fit(); }
+function setDevice(d) { if (d === device) return; device = d; fullH = 0; document.querySelectorAll("[data-dev]").forEach(b => b.setAttribute("aria-pressed", b.dataset.dev === d)); drawView(lastHtml, true); }
 $("devices").onclick = e => { const b = e.target.closest("[data-dev]"); if (b) setDevice(b.dataset.dev); };
+$("zoomv").onclick = () => { whole = !whole; fullH = 0; zoomLabel(); drawView(lastHtml, true); if (!whole) $("frame").scrollIntoView({ block: "nearest" }); };
+function zoomLabel() { const es = $("lang").value === "es"; $("zoomv").textContent = whole ? (es ? "🔍 Ampliar para leer" : "🔍 Zoom in to read") : (es ? "🗺️ Ver página entera" : "🗺️ See whole page"); }
+addEventListener("message", e => {
+  const h = e.data && e.data.gatitH;
+  if (!whole || e.source !== $("view").contentWindow || typeof h !== "number" || !(h > 0) || ++measured > 25) return;
+  fullH = Math.min(h, 40000); fit();
+});
 addEventListener("resize", fit);
 /* fields that are dropped from the page when their value is not valid: say so instead of ignoring them silently */
 function checkLinks() {
@@ -3185,7 +3210,7 @@ function applyLang() {
   document.querySelectorAll("[data-ui]").forEach(e => e.textContent = tr(e.dataset.ui));
   document.querySelectorAll("[data-uih]").forEach(e => e.innerHTML = tr(e.dataset.uih));
   document.querySelectorAll("[data-ph]").forEach(e => e.placeholder = tr(e.dataset.ph));
-  $("view").title = tr("preview");
+  $("view").title = tr("preview"); zoomLabel();
   $("uilang").innerHTML = FLAG[L() === "es" ? "en" : "es"]; /* shows the flag of the language you will switch to */
   $("uilang").title = $("uilang").ariaLabel = tr("switchTo");
   if (!$("msg").querySelector("a")) say("");
