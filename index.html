@@ -30,6 +30,7 @@
 <meta name="twitter:image" content="https://easylandx.github.io/git/og.png?v=4">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@800;900&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas-pro@2.6.6/dist/html2canvas-pro.min.js" defer></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f4f7fb;color:#211a1d;font:16px/1.5 system-ui,sans-serif;padding:calc(32px + env(safe-area-inset-top)) 22px calc(48px + env(safe-area-inset-bottom))}
@@ -111,6 +112,20 @@ body.free #fill::after{content:"PRO";margin-left:8px;padding:1px 7px;border-radi
 #upz{border:2px dashed #9db8e8;border-radius:18px;padding:16px;margin:18px 0 0;background:#f8fbff;text-align:center}#upz.dragover{outline:3px dashed #1a73e8;outline-offset:2px;background:#e8f0fe}#upz h2{margin:0 0 4px;font-size:1.1rem}#upz p{margin:0 0 10px;color:#566074;font-size:.9rem}.uzbtns{display:flex;gap:10px;flex-wrap:wrap}.uzbtns button{flex:1 1 150px;width:auto;margin-top:0}
 #uzstate{text-align:left;margin-top:12px;font-size:.9rem}#uzstate:empty{display:none}#uzstate .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}#uzstate .chip{padding:3px 10px;border-radius:99px;background:#e6f4ea;color:#137333;font-weight:600;font-size:.8rem}#uzstate .chip.no{background:#f1f3f4;color:#566074}#uzstate .warn,#uzstate .note{border-radius:10px;padding:8px 10px;margin:6px 0;font-size:.85rem}#uzstate .warn{color:#8a5a00;background:#fef7e0}#uzstate .note{color:#566074;background:#f1f3f4}#uzstate select{margin-top:6px}
 body.up #genfields,body.up #pwafields,body.up #stylefields{display:none}
+/* Social buttons. Icons: Font Awesome Free 6.7.2 brands (fontawesome.com), CC BY 4.0 */
+.socrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.socrow button.soc{display:grid;place-items:center;width:42px;height:42px;padding:0;border:0;border-radius:50%;box-shadow:0 2px 6px #0003}
+.socrow button.soc::before{content:"";width:22px;height:22px;background:#fff;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+.socrow .busy{opacity:.45}.socrow button.armed{outline:3px solid #ffb300;outline-offset:2px}
+.socrow button#shareX{background:#000;--i:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48IS0tISBGb250IEF3ZXNvbWUgRnJlZSA2LjcuMiBieSBAZm9udGF3ZXNvbWUgLSBodHRwczovL2ZvbnRhd2Vzb21lLmNvbSBMaWNlbnNlIC0gaHR0cHM6Ly9mb250YXdlc29tZS5jb20vbGljZW5zZS9mcmVlIChJY29uczogQ0MgQlkgNC4wLCBGb250czogU0lMIE9GTCAxLjEsIENvZGU6IE1JVCBMaWNlbnNlKSBDb3B5cmlnaHQgMjAyNCBGb250aWNvbnMsIEluYy4gLS0+PHBhdGggZD0iTTM4OS4yIDQ4aDcwLjZMMzA1LjYgMjI0LjIgNDg3IDQ2NEgzNDVMMjMzLjcgMzE4LjYgMTA2LjUgNDY0SDM1LjhMMjAwLjcgMjc1LjUgMjYuOCA0OEgxNzIuNEwyNzIuOSAxODAuOSAzODkuMiA0OHpNMzY0LjQgNDIxLjhoMzkuMUwxNTEuMSA4OGgtNDJMMzY0LjQgNDIxLjh6Ii8+PC9zdmc+)}
+.socrow button#shareFb{background:#1877f2;--i:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMjAgNTEyIj48IS0tISBGb250IEF3ZXNvbWUgRnJlZSA2LjcuMiBieSBAZm9udGF3ZXNvbWUgLSBodHRwczovL2ZvbnRhd2Vzb21lLmNvbSBMaWNlbnNlIC0gaHR0cHM6Ly9mb250YXdlc29tZS5jb20vbGljZW5zZS9mcmVlIChJY29uczogQ0MgQlkgNC4wLCBGb250czogU0lMIE9GTCAxLjEsIENvZGU6IE1JVCBMaWNlbnNlKSBDb3B5cmlnaHQgMjAyNCBGb250aWNvbnMsIEluYy4gLS0+PHBhdGggZD0iTTgwIDI5OS4zVjUxMkgxOTZWMjk5LjNoODYuNWwxOC05Ny44SDE5NlYxNjYuOWMwLTUxLjcgMjAuMy03MS41IDcyLjctNzEuNWMxNi4zIDAgMjkuNCAuNCAzNyAxLjJWNy45QzI5MS40IDQgMjU2LjQgMCAyMzYuMiAwQzEyOS4zIDAgODAgNTAuNSA4MCAxNTkuNHY0Mi4xSDE0djk3LjhIODB6Ii8+PC9zdmc+)}
+.socrow button#shareIg{background:radial-gradient(circle at 30% 107%,#fdf497 0,#fd5949 45%,#d6249f 60%,#285aeb 90%);--i:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0NDggNTEyIj48IS0tISBGb250IEF3ZXNvbWUgRnJlZSA2LjcuMiBieSBAZm9udGF3ZXNvbWUgLSBodHRwczovL2ZvbnRhd2Vzb21lLmNvbSBMaWNlbnNlIC0gaHR0cHM6Ly9mb250YXdlc29tZS5jb20vbGljZW5zZS9mcmVlIChJY29uczogQ0MgQlkgNC4wLCBGb250czogU0lMIE9GTCAxLjEsIENvZGU6IE1JVCBMaWNlbnNlKSBDb3B5cmlnaHQgMjAyNCBGb250aWNvbnMsIEluYy4gLS0+PHBhdGggZD0iTTIyNC4xIDE0MWMtNjMuNiAwLTExNC45IDUxLjMtMTE0LjkgMTE0LjlzNTEuMyAxMTQuOSAxMTQuOSAxMTQuOVMzMzkgMzE5LjUgMzM5IDI1NS45IDI4Ny43IDE0MSAyMjQuMSAxNDF6bTAgMTg5LjZjLTQxLjEgMC03NC43LTMzLjUtNzQuNy03NC43czMzLjUtNzQuNyA3NC43LTc0LjcgNzQuNyAzMy41IDc0LjcgNzQuNy0zMy42IDc0LjctNzQuNyA3NC43em0xNDYuNC0xOTQuM2MwIDE0LjktMTIgMjYuOC0yNi44IDI2LjgtMTQuOSAwLTI2LjgtMTItMjYuOC0yNi44czEyLTI2LjggMjYuOC0yNi44IDI2LjggMTIgMjYuOCAyNi44em03Ni4xIDI3LjJjLTEuNy0zNS45LTkuOS02Ny43LTM2LjItOTMuOS0yNi4yLTI2LjItNTgtMzQuNC05My45LTM2LjItMzctMi4xLTE0Ny45LTIuMS0xODQuOSAwLTM1LjggMS43LTY3LjYgOS45LTkzLjkgMzYuMXMtMzQuNCA1OC0zNi4yIDkzLjljLTIuMSAzNy0yLjEgMTQ3LjkgMCAxODQuOSAxLjcgMzUuOSA5LjkgNjcuNyAzNi4yIDkzLjlzNTggMzQuNCA5My45IDM2LjJjMzcgMi4xIDE0Ny45IDIuMSAxODQuOSAwIDM1LjktMS43IDY3LjctOS45IDkzLjktMzYuMiAyNi4yLTI2LjIgMzQuNC01OCAzNi4yLTkzLjkgMi4xLTM3IDIuMS0xNDcuOCAwLTE4NC44ek0zOTguOCAzODhjLTcuOCAxOS42LTIyLjkgMzQuNy00Mi42IDQyLjYtMjkuNSAxMS43LTk5LjUgOS0xMzIuMSA5cy0xMDIuNyAyLjYtMTMyLjEtOWMtMTkuNi03LjgtMzQuNy0yMi45LTQyLjYtNDIuNi0xMS43LTI5LjUtOS05OS41LTktMTMyLjFzLTIuNi0xMDIuNyA5LTEzMi4xYzcuOC0xOS42IDIyLjktMzQuNyA0Mi42LTQyLjYgMjkuNS0xMS43IDk5LjUtOSAxMzIuMS05czEwMi43LTIuNiAxMzIuMSA5YzE5LjYgNy44IDM0LjcgMjIuOSA0Mi42IDQyLjYgMTEuNyAyOS41IDkgOTkuNSA5IDEzMi4xczIuNyAxMDIuNy05IDEzMi4xeiIvPjwvc3ZnPg==)}
+.socrow button#shareIn{background:#0a66c2;--i:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0NDggNTEyIj48IS0tISBGb250IEF3ZXNvbWUgRnJlZSA2LjcuMiBieSBAZm9udGF3ZXNvbWUgLSBodHRwczovL2ZvbnRhd2Vzb21lLmNvbSBMaWNlbnNlIC0gaHR0cHM6Ly9mb250YXdlc29tZS5jb20vbGljZW5zZS9mcmVlIChJY29uczogQ0MgQlkgNC4wLCBGb250czogU0lMIE9GTCAxLjEsIENvZGU6IE1JVCBMaWNlbnNlKSBDb3B5cmlnaHQgMjAyNCBGb250aWNvbnMsIEluYy4gLS0+PHBhdGggZD0iTTEwMC4yOCA0NDhINy40VjE0OC45aDkyLjg4ek01My43OSAxMDguMUMyNC4wOSAxMDguMSAwIDgzLjUgMCA1My44YTUzLjc5IDUzLjc5IDAgMCAxIDEwNy41OCAwYzAgMjkuNy0yNC4xIDU0LjMtNTMuNzkgNTQuM3pNNDQ3LjkgNDQ4aC05Mi42OFYzMDIuNGMwLTM0LjctLjctNzkuMi00OC4yOS03OS4yLTQ4LjI5IDAtNTUuNjkgMzcuNy01NS42OSA3Ni43VjQ0OGgtOTIuNzhWMTQ4LjloODkuMDh2NDAuOGgxLjNjMTIuNC0yMy41IDQyLjY5LTQ4LjMgODcuODgtNDguMyA5NCAwIDExMS4yOCA2MS45IDExMS4yOCAxNDIuM1Y0NDh6Ii8+PC9zdmc+)}
+.socrow button#sendWa{background:#25d366;--i:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0NDggNTEyIj48IS0tISBGb250IEF3ZXNvbWUgRnJlZSA2LjcuMiBieSBAZm9udGF3ZXNvbWUgLSBodHRwczovL2ZvbnRhd2Vzb21lLmNvbSBMaWNlbnNlIC0gaHR0cHM6Ly9mb250YXdlc29tZS5jb20vbGljZW5zZS9mcmVlIChJY29uczogQ0MgQlkgNC4wLCBGb250czogU0lMIE9GTCAxLjEsIENvZGU6IE1JVCBMaWNlbnNlKSBDb3B5cmlnaHQgMjAyNCBGb250aWNvbnMsIEluYy4gLS0+PHBhdGggZD0iTTM4MC45IDk3LjFDMzM5IDU1LjEgMjgzLjIgMzIgMjIzLjkgMzJjLTEyMi40IDAtMjIyIDk5LjYtMjIyIDIyMiAwIDM5LjEgMTAuMiA3Ny4zIDI5LjYgMTExTDAgNDgwbDExNy43LTMwLjljMzIuNCAxNy43IDY4LjkgMjcgMTA2LjEgMjdoLjFjMTIyLjMgMCAyMjQuMS05OS42IDIyNC4xLTIyMiAwLTU5LjMtMjUuMi0xMTUtNjcuMS0xNTd6bS0xNTcgMzQxLjZjLTMzLjIgMC02NS43LTguOS05NC0yNS43bC02LjctNC02OS44IDE4LjNMNzIgMzU5LjJsLTQuNC03Yy0xOC41LTI5LjQtMjguMi02My4zLTI4LjItOTguMiAwLTEwMS43IDgyLjgtMTg0LjUgMTg0LjYtMTg0LjUgNDkuMyAwIDk1LjYgMTkuMiAxMzAuNCA1NC4xIDM0LjggMzQuOSA1Ni4yIDgxLjIgNTYuMSAxMzAuNSAwIDEwMS44LTg0LjkgMTg0LjYtMTg2LjYgMTg0LjZ6bTEwMS4yLTEzOC4yYy01LjUtMi44LTMyLjgtMTYuMi0zNy45LTE4LTUuMS0xLjktOC44LTIuOC0xMi41IDIuOC0zLjcgNS42LTE0LjMgMTgtMTcuNiAyMS44LTMuMiAzLjctNi41IDQuMi0xMiAxLjQtMzIuNi0xNi4zLTU0LTI5LjEtNzUuNS02Ni01LjctOS44IDUuNy05LjEgMTYuMy0zMC4zIDEuOC0zLjcuOS02LjktLjUtOS43LTEuNC0yLjgtMTIuNS0zMC4xLTE3LjEtNDEuMi00LjUtMTAuOC05LjEtOS4zLTEyLjUtOS41LTMuMi0uMi02LjktLjItMTAuNi0uMi0zLjcgMC05LjcgMS40LTE0LjggNi45LTUuMSA1LjYtMTkuNCAxOS0xOS40IDQ2LjMgMCAyNy4zIDE5LjkgNTMuNyAyMi42IDU3LjQgMi44IDMuNyAzOS4xIDU5LjcgOTQuOCA4My44IDM1LjIgMTUuMiA0OSAxNi41IDY2LjYgMTMuOSAxMC43LTEuNiAzMi44LTEzLjQgMzcuNC0yNi40IDQuNi0xMyA0LjYtMjQuMSAzLjItMjYuNC0xLjMtMi41LTUtMy45LTEwLjUtNi42eiIvPjwvc3ZnPg==)}
+#shLinks label{display:flex;gap:8px;align-items:flex-start;font-weight:400;margin:4px 0;overflow-wrap:anywhere;text-align:left}#shLinks input{width:auto;flex:none;margin-top:4px}
+#shMsg{overflow-wrap:anywhere;margin:6px 0}
+.socrow button{width:auto;margin:0;padding:9px 16px}.socrow button.soc{width:42px;padding:0}
+#shLinks input{padding:0}
 </style>
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-C32H6BV2R3"></script>
@@ -178,7 +193,10 @@ body.up #genfields,body.up #pwafields,body.up #stylefields{display:none}
 <section>
 <button id="refresh" type="button" class="alt" style="margin-bottom:14px" data-ui="refresh">Update preview</button>
 <div class="seg" id="devices" role="group"><button type="button" data-dev="mobile" data-ui="mobile" aria-pressed="true">📱 Mobile</button><button type="button" data-dev="desktop" data-ui="desktop" aria-pressed="false">🖥️ Desktop</button><button type="button" id="pvOpen" class="alt" data-ui="openfull">Open full page</button></div>
-<div id="frame"><iframe id="view" title="Preview"></iframe></div>
+<div class="socrow"><button type="button" id="saveImg">⬇ Save image</button><button type="button" id="shareX" class="soc" aria-label="Post on X" title="X"></button><button type="button" id="shareFb" class="soc" aria-label="Post on Facebook" title="Facebook"></button><button type="button" id="shareIg" class="soc" aria-label="Post on Instagram" title="Instagram"></button><button type="button" id="shareIn" class="soc" aria-label="Post on LinkedIn" title="LinkedIn"></button><button type="button" id="sendWa" class="soc" aria-label="Send on WhatsApp" title="WhatsApp"></button></div>
+    <div id="shLinks"></div>
+    <p class="note" id="shMsg" role="status"></p>
+    <div id="frame"><iframe id="view" title="Preview"></iframe></div>
 <div id="stylefields"><label data-ui="tplLabel">Look</label><div id="tpls"></div><input type="hidden" id="tpl" value="original"><input type="hidden" id="lookx" value="{}">
 <label for="color" data-ui="color">Colour</label><input id="color" type="color" value="#1a73e8">
 <details id="lkfine"><summary data-ui="lkFine">Fine-tune the look</summary><div id="lkbox">
@@ -1993,23 +2011,29 @@ document.querySelectorAll("#lkbox input[type=color]").forEach(inp => inp.addEven
 document.querySelectorAll("#lkbox .lkr").forEach(b => b.addEventListener("click", () => { lookSet(b.dataset.r, ""); syncLook(); preview(); }));
 $("tpls").onclick = e => { const b = e.target.closest(".tp"); if (b) { if (!isPro() && !FREE_TPLS.includes(b.dataset.t)) return needPro("tpl"); $("tpl").value = b.dataset.t; $("lookx").value = "{}"; markTpl(); preview(); } };
 $("color").addEventListener("input", () => { markTpl(); preview(); });
-/* a fresh iframe every time, so the preview can never keep showing an old page; keeps the scroll position */
+/* whole page, top to bottom, scaled to fit */
+let devW = 390, devH = 700, pageH = 0, lastHtml = "";
+/* vh would grow with the tall preview frame, so pin it to the device screen */
+const pinVh = html => html.replace(/<style[^>]*>[\s\S]*?<\/style>|style="[^"]*"/gi, c => c.replace(/(\d*\.?\d+)[sld]?vh\b/g, (_, n) => Math.round(n * devH / 100) + "px"));
+/* the preview reports its own height (works for sandboxed uploads too) */
+const HEIGHTJS = `<script>addEventListener("load",function(){function r(){parent.postMessage({gth:Math.ceil(Math.max(document.documentElement.getBoundingClientRect().height,document.body.scrollHeight))},"*")}r();setTimeout(r,800)})<\/script>`;
+addEventListener("message", e => { if (e.source === $("view").contentWindow && e.data && e.data.gth > 0) { pageH = e.data.gth; fit(); } });
+/* a fresh iframe every time, so the preview can never keep showing an old page */
 function drawView(html, force) {
-  const old = $("view"); let y = 0; if (!force && old.srcdoc === html) return; try { y = old.contentWindow.scrollY || 0; } catch (e) {}
-  const nv = old.cloneNode(false); nv.removeAttribute("srcdoc"); if (upl) nv.setAttribute("sandbox", "allow-scripts allow-forms allow-popups allow-modals"); else nv.removeAttribute("sandbox"); nv.srcdoc = html;
-  if (y) nv.addEventListener("load", () => { try { nv.contentWindow.scrollTo(0, y); } catch (e) {} }, { once: true });
-  old.replaceWith(nv); fit();
+  const old = $("view"), doc = pinVh(html) + HEIGHTJS; lastHtml = html; renderLinks(); if (!force && old.srcdoc === doc) return;
+  const nv = old.cloneNode(false); nv.removeAttribute("srcdoc"); if (upl) nv.setAttribute("sandbox", "allow-scripts allow-forms allow-popups allow-modals"); else nv.removeAttribute("sandbox"); nv.srcdoc = doc;
+  old.replaceWith(nv); fit(); queueShot();
 }
-/* device toggle (as in Pop): phone-shaped preview, or a 1100px-wide desktop page scaled down to fit */
+/* device toggle: a real phone or desktop width, scaled down to show the full page */
 let device = "mobile";
 function fit() {
-  const f = $("frame"), v = $("view");
-  if (device === "mobile") { f.classList.remove("desk"); f.style.height = ""; v.style.width = v.style.height = v.style.transform = ""; return; }
-  f.classList.add("desk");
-  const w = 1100, k = Math.min(1, f.clientWidth / w);
-  v.style.width = w + "px"; v.style.height = (680 / k) + "px"; v.style.transform = `scale(${k})`;
+  const f = $("frame"), v = $("view"); f.classList.add("desk"); if (!f.clientWidth) return;
+  const w = devW + 16, h = (pageH || devH) + 16, wide = matchMedia("(min-width:900px)").matches; /* 16 = frame border */
+  const k = Math.min(1, f.clientWidth / w, wide ? Math.max(360, innerHeight - 140) / h : 1);
+  v.style.width = w + "px"; v.style.height = h + "px"; v.style.transform = `scale(${k})`;
+  v.style.left = Math.max(0, (f.clientWidth - w * k) / 2) + "px"; f.style.height = Math.ceil(h * k) + "px";
 }
-function setDevice(d) { device = d; document.querySelectorAll("[data-dev]").forEach(b => b.setAttribute("aria-pressed", b.dataset.dev === d)); fit(); }
+function setDevice(d) { device = d; devW = d === "mobile" ? 390 : 1100; devH = d === "mobile" ? 700 : 619; pageH = 0; document.querySelectorAll("[data-dev]").forEach(b => b.setAttribute("aria-pressed", b.dataset.dev === d)); if (lastHtml) preview(true); else fit(); }
 $("devices").onclick = e => { const b = e.target.closest("[data-dev]"); if (b) setDevice(b.dataset.dev); };
 addEventListener("resize", fit);
 /* "Open full page" (as in Dropz): the preview in its own tab. An uploaded site stays sandboxed there too, so its scripts never reach the saved tokens. */
@@ -2789,6 +2813,132 @@ $("zip").onclick = async () => {
    is saved on the device (localStorage) only if the user ticks "Remember". */
 const GH = "https://api.github.com", TOK_KEY = "gu_token", USER_KEY = "gu_login", REM_KEY = "gu_remember";
 const store = (area,k,v) => { try { const s = window[area]; if (v === undefined) return s.getItem(k); v === null ? s.removeItem(k) : s.setItem(k,v); return true; } catch { return null; } };
+const TT = (en, es) => L() === "es" ? es : en;
+const pageDesc = () => { const m = lastHtml.match(/<meta name="description" content="([^"]*)"/i); if (!m) return ""; const t = document.createElement("textarea"); t.innerHTML = m[1]; return t.value.trim(); };
+/* ---------- Share on social apps (same behaviour as Popit) ---------- */
+/* The picture is made ahead of time, so a tap can share it at once (browsers refuse after a delay). */
+const HOSTS = [["github", "GitHub"], ["netlify", "Netlify"], ["vercel", "Vercel"]];
+const offLinks = new Set();
+const allLive = () => { try { return JSON.parse(store("localStorage", "gu_live") || "{}"); } catch { return {}; } };
+const liveKey = () => upl ? "upload:" + (upl.name || "") : bizName().toLowerCase(); /* links belong to this business */
+const liveLinks = () => { const m = allLive()[liveKey()] || {}; return HOSTS.filter(h => m[h[0]]).map(h => [h[0], h[1], m[h[0]]]); };
+function saveLive(host, url) {
+  const all = allLive(), k = liveKey(); all[k] = { ...all[k], [host]: url }; offLinks.delete(host);
+  store("localStorage", "gu_live", JSON.stringify(all)); renderLinks();
+}
+function renderLinks() {
+  $("saveImg").textContent = TT("⬇ Save image", "⬇ Guardar imagen");
+  $("shLinks").innerHTML = liveLinks().map(([k, n, u]) => `<label><input type="checkbox" data-host="${k}" ${offLinks.has(k) ? "" : "checked"}><span><b>${n}:</b> ${esc(u)}</span></label>`).join("");
+}
+$("shLinks").onchange = e => { const k = e.target.dataset.host; e.target.checked ? offLinks.delete(k) : offLinks.add(k); };
+let shot = null, shotTimer, shotRun = 0, savedKey = store("localStorage", "gu_saved") || "";
+const SOCIAL = { x: "shareX", fb: "shareFb", ig: "shareIg", in: "shareIn", wa: "sendWa" };
+const busyShot = on => [...Object.values(SOCIAL), "saveImg"].forEach(id => { $(id).classList.toggle("busy", on); if (on) $(id).classList.remove("armed"); });
+function queueShot() { shot = null; shotRun++; busyShot(true); clearTimeout(shotTimer); shotTimer = setTimeout(makeShot, 900); }
+function cardShot() {
+  const c = document.createElement("canvas"); c.width = 1080; c.height = 1350;
+  const x = c.getContext("2d"); x.fillStyle = $("color").value; x.fillRect(0, 0, 1080, 1350);
+  x.fillStyle = "#fff"; x.fillRect(60, 60, 960, 1230); x.fillStyle = "#1d1020"; x.textAlign = "center";
+  x.font = "800 72px system-ui, sans-serif"; x.fillText(bizName(), 540, 650, 860);
+  x.font = "400 40px system-ui, sans-serif"; x.fillText(pageDesc(), 540, 740, 860);
+  return new Promise(r => c.toBlob(r, "image/png"));
+}
+async function fullShot() {
+  const fr = document.createElement("iframe"), w = devW, base = devH;
+  if (upl) fr.setAttribute("sandbox", "allow-same-origin"); fr.setAttribute("aria-hidden", "true"); fr.tabIndex = -1;
+  fr.style.cssText = `position:fixed;left:-10000px;top:0;border:0;width:${w}px;height:${base}px`;
+  try {
+    const loaded = new Promise(r => fr.onload = r);
+    fr.srcdoc = pinVh(lastHtml).replace(/loading="lazy"/g, "") + "<style>*{animation:none!important;transition:none!important}</style>"; document.body.append(fr); await loaded;
+    const d = fr.contentDocument;
+    await Promise.all([...d.images].map(im => im.decode().catch(() => {})));
+    const h = Math.ceil(Math.max(d.documentElement.getBoundingClientRect().height, d.body.scrollHeight)) || base; fr.style.height = h + "px"; await new Promise(r => setTimeout(r, 500));
+    const page = await html2canvas(d.documentElement, { width: w, height: h, windowWidth: w, windowHeight: h, scale: Math.min(1080 / w, 1350 / h), useCORS: true, logging: false, backgroundColor: "#ffffff" });
+    let c = page;
+    if (page.height > page.width * 1.25) { /* long page: whole, inside a 4:5 picture */
+      c = document.createElement("canvas"); c.width = 1080; c.height = 1350;
+      const x = c.getContext("2d"); x.fillStyle = "#f1e7ff"; x.fillRect(0, 0, 1080, 1350);
+      x.drawImage(page, (1080 - page.width) / 2, 0);
+    }
+    return await new Promise(r => c.toBlob(r, "image/png"));
+  } finally { fr.remove(); }
+}
+async function makeShot() {
+  const run = shotRun;
+  let done = false;
+  const use = blob => { if (run !== shotRun || !blob) return; shot = blob; busyShot(false); if (phone()) showSaved(); };
+  const slow = setTimeout(async () => { const b = await cardShot(); if (!done) use(b); }, 4000);
+  try { const b = await fullShot(); done = true; if (!b) throw 0; use(b); } catch { use(await cardShot()); }
+  clearTimeout(slow);
+}
+const phone = () => matchMedia("(pointer:coarse)").matches;
+const imageFile = () => shot && new File([shot], "gatit-preview.png", { type: "image/png" });
+const canSheet = file => file && phone() && navigator.canShare?.({ files: [file] });
+function saveShot(file) { const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+function shotKey() { let h = 5381; const x = devW + lastHtml; for (let i = 0; i < x.length; i++) h = (h * 33 ^ x.charCodeAt(i)) >>> 0; return String(h); }
+const isSaved = () => savedKey === shotKey();
+const showSaved = () => { const yes = !!shot && isSaved(); Object.values(SOCIAL).forEach(id => $(id).classList.toggle("armed", yes)); };
+const markSaved = () => { savedKey = shotKey(); store("localStorage", "gu_saved", savedKey); showSaved(); };
+const SHMSG = {
+  xWait: ["Preparing the image… tap the button again in a moment.", "Preparando la imagen… pulsa el botón otra vez en un momento."],
+  capPhone: ["Text copied: paste it as your caption.", "Texto copiado: pégalo como descripción."],
+  tapAgain: ["Text copied. Save the image, then tap any social button to open its app.", "Texto copiado. Guarda la imagen y pulsa cualquier botón social para abrir su app."],
+  capDesk: ["Image downloaded and text copied: add the image to your post and paste the text.", "Imagen descargada y texto copiado: añade la imagen a tu publicación y pega el texto."],
+  capManual: ["Copy this text into your post:", "Copia este texto en tu publicación:"],
+  xPaste: ["Image copied: paste it into your post (Ctrl+V or ⌘V).", "Imagen copiada: pégala en tu publicación (Ctrl+V o ⌘V)."],
+  xSaved: ["Image downloaded: add it to your post.", "Imagen descargada: añádela a tu publicación."],
+  saveIos: ["Tap Save Image in the menu.", "Pulsa Guardar imagen en el menú."],
+  saved: ["Image saved to your downloads.", "Imagen guardada en tus descargas."] };
+const tell = k => TT(...SHMSG[k]);
+/* What every button posts: title, description and the ticked published links */
+function postData() {
+  const links = liveLinks().filter(l => !offLinks.has(l[0])).map(l => l[2]);
+  const url = links[links.length - 1] || "";
+  const shown = links.length ? links.join("\n") : "easylandx.github.io/git/"; /* nothing published yet: point to Gatit */
+  const full = [bizName(), pageDesc(), shown].filter(Boolean).join("\n");
+  const say = k => { $("shMsg").textContent = tell(k); };
+  return { say, url, full, file: imageFile() };
+}
+function openApp(site, full) {
+  const q = encodeURIComponent(full);
+  const [app, web] = { x: ["twitter://post?message=" + q, "https://x.com/intent/post?text=" + q], wa: ["whatsapp://send?text=" + q, "https://wa.me/?text=" + q],
+    fb: ["fb://", "https://www.facebook.com/"], ig: ["instagram://app", "https://www.instagram.com/"], in: ["linkedin://", "https://www.linkedin.com/feed/"] }[site];
+  location.href = app;
+  setTimeout(() => { /* still here: the app may not be installed */
+    if (document.hidden) return;
+    const a = document.createElement("a"); a.href = web; a.target = "_blank"; a.rel = "noopener"; a.textContent = TT("Didn't open? Use the website.", "¿No se abre? Usa la web.");
+    $("shMsg").append(" ", a);
+  }, 1800);
+}
+function shareTo(site) {
+  const { say, url, full, file } = postData(), q = new URLSearchParams({ text: full });
+  const copyText = k => (navigator.clipboard?.writeText(full) || Promise.reject()).then(() => say(k), () => { say("capManual"); $("shMsg").textContent += " " + full; });
+  if (phone()) { /* iPhone and Android: first tap saves the image, second tap opens the app */
+    if (!file) return say("xWait");
+    const ready = isSaved();
+    copyText(ready ? "capPhone" : "tapAgain");
+    if (ready) return openApp(site, full);
+    if (canSheet(file)) return navigator.share({ files: [file] }).then(markSaved, () => {});
+    saveShot(file); return markSaved();
+  }
+  if (!file && site !== "wa") return say("xWait");
+  const link = { x: "https://x.com/intent/post?" + q, wa: "https://web.whatsapp.com/send?" + q,
+    fb: url ? "https://www.facebook.com/sharer/sharer.php?" + new URLSearchParams({ u: url }) : "https://www.facebook.com/",
+    in: url ? "https://www.linkedin.com/sharing/share-offsite/?" + new URLSearchParams({ url }) : "https://www.linkedin.com/feed/",
+    ig: "https://www.instagram.com/" }[site];
+  if (site === "x" || site === "wa") { /* text is pre-filled: copy the image */
+    const save = () => { saveShot(file); say("xSaved"); };
+    if (file) try { navigator.clipboard.write([new ClipboardItem({ "image/png": file })]).then(() => say("xPaste"), save); } catch { save(); }
+  } else { saveShot(file); copyText("capDesk"); }
+  window.open(link, "_blank", "noopener");
+}
+for (const [site, id] of Object.entries(SOCIAL)) $(id).onclick = () => shareTo(site);
+$("saveImg").onclick = () => {
+  const file = imageFile(), say = k => { $("shMsg").textContent = tell(k); };
+  if (!file) return say("xWait");
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) && canSheet(file)) { say("saveIos"); return navigator.share({ files: [file] }).then(markSaved, () => {}); }
+  saveShot(file); say("saved"); if (phone()) markSaved();
+};
 const b64 = bytes => { let s = ""; for (let i=0; i<bytes.length; i+=32768) s += String.fromCharCode(...bytes.subarray(i,i+32768)); return btoa(s); };
 /* git blob hash, so unchanged files are not uploaded again (only an optimisation: "" when crypto.subtle is missing) */
 const gitSha = async bytes => {
@@ -2923,7 +3073,7 @@ async function publish() {
     store("localStorage","gu_site",JSON.stringify({owner, repo, biz}));
     $("address").value = repo; showHost();
     const url = SITE_URL + "/", links = `${esc(tr("live"))} ${link(url,url)}<br>${link(`https://github.com/${owner}/${repo}`, tr("ghrepo"))}`;
-    sayBoth(links + `<br>${esc(tr("building"))}`, true); /* links first, then wait for the first build */
+    saveLive("github", url); sayBoth(links + `<br>${esc(tr("building"))}`, true); /* links first, then wait for the first build */
     const built = await pagesBuilt(owner, repo, last);
     sayBoth(links + (built ? "" : `<br>${esc(tr("ghnote"))}`), true);
   } catch (e) {
@@ -3045,6 +3195,7 @@ async function publishNetlify(canSignIn) {
     if (dep.state !== "ready") throw new Error("timeout");
     $("address").value = site.name; showHost();
     const url = site.ssl_url || site.url;
+    saveLive("netlify", url);
     sayBoth(`${esc(tr("live"))} ${pubLink(url, url)}<br>${pubLink("https://app.netlify.com/projects/" + site.name + "/configuration/general/#project-visibility", tr("makepublic"))}<br>${pubLink(site.admin_url, tr("manage"))}`, true);
   } catch (e) {
     console.error(e);
@@ -3113,6 +3264,7 @@ async function publishVercel(canSignIn) {
     const url = "https://" + await vercelHost(name);
     if (url !== SITE_URL) { SITE_URL = url; await deployVercel(name); } /* fix the absolute SEO links */
     $("address").value = name; showHost();
+    saveLive("vercel", url);
     sayBoth(`${esc(tr("live"))} ${pubLink(url, url)}<br>${pubLink("https://vercel.com/dashboard", tr("vmanage"))}`, true);
   } catch (e) {
     console.error(e);
