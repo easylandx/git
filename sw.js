@@ -1,11 +1,11 @@
 /* Gatit service worker: app shell works offline; every API call goes straight to the network. */
-const VERSION = "gatit-v3";
+const VERSION = "gatit-v4";
 const SHELL = [
   "./", "index.html", "manifest.webmanifest", "favicon.svg", "favicon-32.png",
   "apple-touch-icon.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png"
 ];
 /* third-party static files the page may need; cached after first use (edit to match index.html) */
-const STATIC_HOSTS = ["cdnjs.cloudflare.com", "fonts.googleapis.com", "fonts.gstatic.com"];
+const STATIC_HOSTS = ["cdnjs.cloudflare.com", "fonts.googleapis.com", "fonts.gstatic.com", "cdn.jsdelivr.net"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
